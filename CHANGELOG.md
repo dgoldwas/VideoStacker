@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.09.04 — 2026-09-04
+
+- Added a live merge progress bar driven by FFmpeg rendering timestamps.
+- Prevented FFmpeg and FFprobe helper windows from appearing during video processing.
+- Added a custom multi-size Windows application icon.
+
 ## v2026.08.05.1 — 2026-08-05
 
 - Added sequential stitching mode for playing Video A and then Video B.

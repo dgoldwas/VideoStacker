@@ -1,6 +1,6 @@
 # Video Stacker
 
-Version: **v2026.08.05.1**
+Version: **v2026.09.04**
 
 Video Stacker is a simple Windows desktop application for compositing or stitching two videos. It can place Video A above Video B, or play Video A followed immediately by Video B.
 
@@ -13,6 +13,9 @@ Video Stacker is a simple Windows desktop application for compositing or stitchi
 - Stitch Video A followed by Video B as one sequential video.
 - For stitched output, choose Video A's resolution, Video B's resolution, or a custom resolution.
 - Stitched clips are scaled proportionally and padded with black to preserve their original aspect ratios.
+- Live merge progress bar with FFmpeg-based percentage updates.
+- FFmpeg runs without flashing a Command Prompt window.
+- Custom multi-size Windows application icon.
 - Choose whether the final length follows Video A or Video B.
 - If the other video is shorter, its panel is black for the remaining time; if it is longer, it is trimmed.
 - Select audio from Video A, Video B, or a composite mix of both.
