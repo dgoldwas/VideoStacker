@@ -23,6 +23,7 @@ exe = EXE(
     a.datas,
     [],
     name='VideoStacker',
+    icon='assets\\video-stacker-icon.ico',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

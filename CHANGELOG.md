@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.08.05.1 — 2026-08-05
+
+- Added sequential stitching mode for playing Video A and then Video B.
+- Added Video A, Video B, and custom output-resolution choices for stitched videos.
+- Added aspect-ratio-preserving scale and black padding for mismatched source resolutions.
+
 ## v2026.08.02.1 — 2026-08-02
 
 - Initial documented release.
