@@ -1,0 +1,10 @@
+Video Stacker includes these open source components, unmodified. Each remains under
+its own license, as published by its authors.
+
+Qt for Python (PySide6, Shiboken6)  LGPL-3.0     https://www.qt.io/qt-for-python
+    Qt source: https://code.qt.io
+FFmpeg (ffmpeg.exe, ffprobe.exe     GPL-3.0      https://ffmpeg.org
+    and their DLLs, in _internal\tools)
+    A GPL build from https://github.com/BtbN/FFmpeg-Builds, including libx264.
+    The exact build, its license, and links to its source are in _internal\tools.
+Python                              PSF-2.0      https://www.python.org

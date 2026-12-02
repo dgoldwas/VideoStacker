@@ -1,0 +1,34 @@
+# Video Stacker Project Notes
+
+## Purpose
+
+Video Stacker combines two videos into one MP4: stacked (A above B, playing together) or stitched (A, then B). It is a Python and Qt (PySide6) app with the same look, settings, updater, and installer as QuickResize, and the same glass styling as FrameGrabber and VideoTrimmer.
+
+## Architecture
+
+- `videostacker.py` is the entry point. `VideoStacker.exe --check` confirms the bundled FFmpeg runs, writes `%TEMP%\videostacker-check.txt`, and exits; `build.ps1` runs it on every build.
+- `vs/core.py` probes videos, makes preview frames, builds the FFmpeg commands, and runs them with progress and cancel. It has no UI dependency. A failed or canceled run deletes its partial output.
+- `vs/window.py` is the main window: the two video cards, the output panel with its layout drawing, the title bar (icon, menus, title, caption buttons) and the status bar. Probing and FFmpeg runs happen on worker threads that report back through Qt signals.
+- `vs/frame.py` merges the Windows title bar into the window's own top bar. The window is frameless to Qt but keeps its native frame styles, so resizing, snapping, the shadow and animations stay Windows' own. It answers `WM_NCCALCSIZE` and `WM_NCHITTEST`, and reports the maximize button as `HTMAXBUTTON` so Windows 11 shows snap layouts there.
+- `vs/theme.py` holds the shared Warm Butter colors and accents, the glass tokens, the Qt stylesheet, and the icons. The backdrop takes a few pixels of color from each video's preview, muted, at 22% (dark) or 16% (light).
+- `vs/settings.py` reads and writes `settings.json`: beside a portable EXE, or `%APPDATA%\VideoStacker` for an installed copy or from source. A copy counts as installed when Inno Setup's `unins000.exe` sits beside the EXE.
+- `vs/updates.py` asks GitHub for the latest release of `dgoldwas/VideoStacker`, downloads and verifies its `-Setup.exe`, and starts a hidden PowerShell helper that waits for the app to exit, runs setup through UAC, and reopens the app. `vs/update_ui.py` drives Help → Check for updates and the status-bar link. Releases without a Setup.exe that are older than the running version are ignored.
+- `installer/VideoStacker.iss` installs the folder build into `C:\Program Files\WarmButter\VideoStacker`. Never change its `AppId`.
+
+## FFmpeg
+
+The build ships the pinned GPL shared FFmpeg build that VideoTrimmer uses (BtbN `autobuild-2026-10-27-18-38`, checked by SHA-256), in `_internal\tools`. `build.ps1` downloads it once into `.cache`, then runs the tests against it. GPL is required for libx264.
+
+## Encoding
+
+`core.ENCODERS` holds the three encoder settings. Best quality is x264 `medium` at CRF 20. Faster tries NVENC (`p5`, `hq`, VBR at CQ 26, spatial and temporal AQ) when `core.nvenc_available()` finds an NVIDIA GPU, then x264 `veryfast`. The NVENC settings were chosen to give files the same size as Best quality: on a 30 s pair of 1080p test clips, x264 `medium` took 11.7 s (57 MB) and NVENC 6.8 s (59 MB, SSIM 0.993 against the x264 output). If the NVENC run fails, the window reruns it with x264.
+
+## Version policy
+
+`YYYY.MM.DD.counter`. Keep `VERSION`, `APP_VERSION` in `vs/__init__.py`, the changelog, the README title, and the release tag in step. `build.ps1` refuses to build when `VERSION` and `vs/__init__.py` disagree.
+
+## Release checklist
+
+- Update `VERSION`, `APP_VERSION`, `CHANGELOG.md`, and the README title.
+- Run `./build-installer.ps1 -Install` to build, test, and install the Setup.exe, then confirm the installed copy opens and makes a video.
+- Commit, push `main`, then run `./build-installer.ps1 -Release`. It creates release `v<version>` at the built commit with the Setup.exe, the portable zip, and `THIRD-PARTY-NOTICES.txt`. Installed copies only see releases that include the Setup.exe.

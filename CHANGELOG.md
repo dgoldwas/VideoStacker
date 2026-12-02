@@ -1,5 +1,19 @@
 # Changelog
 
+## v2026.12.02.1 — 2026-12-02
+
+- Rebuilt in Qt with the Warm Butter glass look shared with FrameGrabber, VideoTrimmer, and QuickResize: glass panels over a backdrop tinted by the chosen videos, a title bar merged with the File, Edit, and Help menus, and light, dark, and system themes with seven accents.
+- New app icon in the Warm Butter style.
+- Installs into `C:\Program Files\WarmButter\VideoStacker` with a Setup.exe, and updates itself from GitHub releases (Help → Check for updates). A portable zip is also available.
+- Each video card shows a preview frame, size, length, frame rate, and audio; a live drawing shows the finished layout, size, and length.
+- Drop two videos at once to fill both cards. Swap, remove, and clear from the cards, the Edit menu, or the keyboard.
+- Cancel a running video; a canceled or failed run leaves no partial file. Play the result or show it in its folder when done.
+- Save names follow Video A and never replace an earlier result. Choices and the window size are remembered.
+- Rotated phone videos are sized by how they display, and outputs start playing before fully downloaded.
+- Ships the same pinned FFmpeg build as VideoTrimmer.
+- Encoding → Faster renders on an NVIDIA GPU (NVENC) when available, about 1.7× as fast with files the same size, falling back to x264 automatically. Best quality (x264) stays the default.
+- Sharper preview frames on high-DPI displays. On a short window the output options scroll while Create video stays in view.
+
 ## v2026.09.04 — 2026-09-04
 
 - Added a live merge progress bar driven by FFmpeg rendering timestamps.

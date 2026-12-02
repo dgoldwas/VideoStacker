@@ -1,51 +1,82 @@
-# Video Stacker
+# Video Stacker v2026.12.02.1
 
-Version: **v2026.09.04**
+Video Stacker is a Windows app that combines two videos into one MP4. **Stack** puts Video A above Video B, both playing at once. **Stitch** plays Video A, then Video B.
 
-Video Stacker is a simple Windows desktop application for compositing or stitching two videos. It can place Video A above Video B, or play Video A followed immediately by Video B.
-
-## Features
-
-- Drag and drop videos onto either preview panel.
-- Thumbnail previews for both selected videos.
-- Remove or swap the selected videos.
-- Automatic aspect-ratio-aware balancing and scaling.
-- Stitch Video A followed by Video B as one sequential video.
-- For stitched output, choose Video A's resolution, Video B's resolution, or a custom resolution.
-- Stitched clips are scaled proportionally and padded with black to preserve their original aspect ratios.
-- Live merge progress bar with FFmpeg-based percentage updates.
-- FFmpeg runs without flashing a Command Prompt window.
-- Custom multi-size Windows application icon.
-- Choose whether the final length follows Video A or Video B.
-- If the other video is shorter, its panel is black for the remaining time; if it is longer, it is trimmed.
-- Select audio from Video A, Video B, or a composite mix of both.
-- MP4 output using H.264 video and AAC audio.
-- Portable standalone Windows executable with FFmpeg and FFprobe embedded inside it.
+![Video Stacker stacking a wide shot above a vertical clip](docs/screenshots/stack.png)
 
 ## Download
 
-Run [VideoStacker.exe](dist/VideoStacker.exe). No Python, FFmpeg, or separate supporting files are required.
+Get one from [Releases](https://github.com/dgoldwas/VideoStacker/releases). Both are the same app, for 64-bit Windows 10 or later, with FFmpeg built in.
+
+| | `VideoStacker-<version>-Setup.exe` | `VideoStacker-<version>-portable.zip` |
+| --- | --- | --- |
+| **Best for** | Everyday use on your own PC | Running without installing |
+| **To run** | Run setup, then open Video Stacker from the Start menu | Unzip it, then open `VideoStacker.exe` inside the folder |
+| **Installs to** | `C:\Program Files\WarmButter\VideoStacker` | Nowhere |
+| **Updates** | Installs new versions itself | Download the new version |
+| **Settings** | `%APPDATA%\VideoStacker\settings.json` | `settings.json` beside the EXE |
+
+To remove the installed copy, uninstall it from Settings > Apps. To remove a portable copy, delete its folder.
+
+### Updates
+
+**Help → Check for updates** asks GitHub for the latest release. Installed copies also check quietly at startup and every six hours; when one is out, the menu item changes to **Update to …** and a link appears in the status bar. An installed copy then downloads the new Setup.exe, checks it against GitHub's SHA-256, closes, installs after a Windows permission prompt, and opens again. A portable copy opens the release page.
+
+Because the app is not code-signed, Windows may warn about an unrecognized app the first time. Choose More info, then Run anyway.
+
+## Highlights
+
+- Drop videos anywhere on the window, onto a card, or click a card to browse. Dropping two at once fills both.
+- Each card shows a preview frame, the size, length, frame rate, and whether there is audio.
+- A live drawing of the finished video shows the layout and its final size and length before you start.
+- **Stack**: both videos are scaled to a similar size, centered, and separated by a black band. Choose whose audio to keep (A, B, or a mix of both) and whose length the result takes. A shorter video ends in black; a longer one is cut.
+- **Stitch**: choose Video A's frame size, Video B's, or a custom one. Each clip keeps its shape, with black bars where it doesn't fill the frame. Clips without audio get silence.
+- Swap A and B with one click. The save name follows Video A, such as `interview_stacked.mp4`, and never replaces an earlier result.
+- Live progress, cancel at any time, and a canceled or failed run leaves no partial file. Play the result or show it in its folder when it's done.
+- H.264 video and AAC audio in an MP4 that starts playing before it has fully downloaded.
+- **Encoding → Faster** uses an NVIDIA graphics card when there is one: about 1.7 times as fast as **Best quality**, with files the same size. Without one it uses x264's quicker preset, and if the graphics card fails the video is made with x264 instead.
+- The Warm Butter look shared with FrameGrabber, VideoTrimmer, and QuickResize: glass panels over a backdrop tinted by your videos, and a title bar merged with the menus. **Edit → Settings** sets the theme (System, Light, or Dark) and the accent (Butter, Graphite, Sky, Mint, Rose, Violet, or Coral).
+
+![Stitching, with a custom frame size](docs/screenshots/stitch.png)
+
+![The light theme](docs/screenshots/light.png)
+
+## Keyboard
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+1 / Ctrl+2 | Open Video A / Video B |
+| Ctrl+E | Swap A and B |
+| Ctrl+S | Choose where to save |
+| Ctrl+Enter | Create the video, or cancel |
+| Esc | Cancel |
+| Ctrl+, | Settings |
+| F1 | Keyboard shortcuts |
 
 ## Run from source
 
-```powershell
-python app.py
-```
-
-Running from source requires FFmpeg and FFprobe to be available on `PATH`, plus the packages in `requirements-build.txt`.
-
-## Build the portable executable
+Install Python 3.10+ and FFmpeg (with `ffmpeg` and `ffprobe` on `PATH`), then:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+py -m pip install -r requirements.txt
+py videostacker.py
 ```
 
-The build creates `dist\VideoStacker.exe` as a one-file PyInstaller application. The executable embeds FFmpeg and FFprobe, so only the EXE needs to be distributed.
+## Tests and build
+
+```powershell
+py -m pip install -r requirements-dev.txt
+py -m pytest tests
+./build.ps1             # dist\VideoStacker folder and the portable zip
+./build-installer.ps1   # also dist\VideoStacker-<version>-Setup.exe
+```
+
+See [PROJECT.md](PROJECT.md) for how the app is put together and the release checklist.
 
 ## Versioning
 
-Versions use `vYYYY.MM.DD.N`, where `N` increments for each release or meaningful change made on that date. For example, `v2026.08.02.1` is the first release on August 2, 2026.
+Versions use `YYYY.MM.DD.N`: `2026.12.02.1` is the first release on December 2, 2026.
 
 ## License
 
-This project is currently distributed without a separate license declaration.
+Video Stacker ships FFmpeg, a GPL build, and Qt for Python under the LGPL. See [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

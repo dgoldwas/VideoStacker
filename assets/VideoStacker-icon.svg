@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Video Stacker</title>
+  <rect x="32" y="32" width="960" height="960" rx="224" fill="#0D0F13"/>
+  <rect x="244" y="200" width="536" height="272" rx="48" fill="none" stroke="#A7AFBD" stroke-width="48"/>
+  <path d="M482 290v92l78-46z" fill="#596170" stroke="#596170" stroke-width="20" stroke-linejoin="round"/>
+  <rect x="196" y="524" width="632" height="320" rx="56" fill="#F5C451" stroke="#0D0F13" stroke-width="24"/>
+  <path d="M470 616v136l112-68z" fill="#0D0F13" stroke="#0D0F13" stroke-width="20" stroke-linejoin="round"/>
+</svg>
