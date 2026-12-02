@@ -145,3 +145,14 @@ def test_encoders_and_fallback_order(monkeypatch):
     assert core.encoders_for("fast") == ["nvenc", "fast"]
     monkeypatch.setattr(core, "nvenc_available", lambda: False)
     assert core.encoders_for("fast") == ["fast"]
+
+
+def test_installed_copies_use_the_shared_ffmpeg(monkeypatch, tmp_path):
+    monkeypatch.setenv("ProgramW6432", str(tmp_path))
+    shared = tmp_path / "WarmButter" / "_Common" / "FFmpeg" / core.SHARED_FFMPEG_BUILD
+    assert core.shared_tools_folder() == shared
+    monkeypatch.setattr(core.sys, "frozen", False, raising=False)
+    assert core.tool_path("ffmpeg.exe") == "ffmpeg.exe"
+    shared.mkdir(parents=True)
+    (shared / "ffmpeg.exe").write_bytes(b"")
+    assert core.tool_path("ffmpeg.exe") == str(shared / "ffmpeg.exe")

@@ -18,7 +18,10 @@ if ($Release -and (& git status --porcelain)) { throw 'Commit your changes befor
 $version = (Get-Content VERSION -Raw).Trim()
 & .\build.ps1
 $payload = Join-Path $PSScriptRoot 'dist\VideoStacker'
-& $Compiler /Q "/DAppVersion=$version" "/DPayloadRoot=$payload" installer\VideoStacker.iss
+$ffmpeg = Join-Path $PSScriptRoot 'build\tools'
+$shared = (Select-String -Path vs\core.py -Pattern 'SHARED_FFMPEG_BUILD = "([^"]+)"').Matches[0].Groups[1].Value
+if (!(Select-String -Path installer\VideoStacker.iss -SimpleMatch "#define FfmpegBuild ""$shared""")) { throw "installer\VideoStacker.iss and vs\core.py name different FFmpeg builds." }
+& $Compiler /Q "/DAppVersion=$version" "/DPayloadRoot=$payload" "/DFfmpegRoot=$ffmpeg" installer\VideoStacker.iss
 if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
 $setup = Join-Path $PSScriptRoot "dist\VideoStacker-$version-Setup.exe"
 Write-Host "Built $setup (SHA-256 $((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash))."

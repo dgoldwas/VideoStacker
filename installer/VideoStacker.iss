@@ -5,6 +5,11 @@
 #ifndef PayloadRoot
   #error PayloadRoot must be supplied by build-installer.ps1
 #endif
+; The FFmpeg build shared by installed Warm Butter apps. Keep in step with SHARED_FFMPEG_BUILD in vs\core.py.
+#define FfmpegBuild "9.0.2-btbn-2026-10-27"
+#ifndef FfmpegRoot
+  #error FfmpegRoot must be supplied by build-installer.ps1
+#endif
 [Setup]
 ; Never change AppId: updates find the existing installation by it.
 AppId={{604C10E3-1F0A-4FAA-B31D-D7011AFD5656}
@@ -40,8 +45,15 @@ RestartApplications=no
 Type: filesandordirs; Name: "{app}\_internal"
 
 [Files]
-; The portable notes and any settings from testing the folder build stay out of the installed copy.
-Source: "{#PayloadRoot}\*"; DestDir: "{app}"; Excludes: "README.txt,settings.json"; Flags: ignoreversion recursesubdirs createallsubdirs
+; The portable notes, any settings from testing the folder build, and the portable copy's own FFmpeg stay out.
+Source: "{#PayloadRoot}\*"; DestDir: "{app}"; Excludes: "README.txt,settings.json,\_internal\tools"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Shared with other Warm Butter apps. Windows counts the apps using each file (SharedDLLs); the last uninstall removes it.
+Source: "{#FfmpegRoot}\*"; DestDir: "{autopf}\WarmButter\_Common\FFmpeg\{#FfmpegBuild}"; Flags: sharedfile uninsnosharedfileprompt
+
+[UninstallDelete]
+Type: dirifempty; Name: "{autopf}\WarmButter\_Common\FFmpeg\{#FfmpegBuild}"
+Type: dirifempty; Name: "{autopf}\WarmButter\_Common\FFmpeg"
+Type: dirifempty; Name: "{autopf}\WarmButter\_Common"
 
 [Icons]
 Name: "{autoprograms}\Video Stacker"; Filename: "{app}\VideoStacker.exe"

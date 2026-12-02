@@ -1,4 +1,4 @@
-# Video Stacker v2026.12.02.1
+# Video Stacker v2026.12.02.2
 
 Video Stacker is a Windows app that combines two videos into one MP4. **Stack** puts Video A above Video B, both playing at once. **Stitch** plays Video A, then Video B.
 
@@ -15,6 +15,7 @@ Get one from [Releases](https://github.com/dgoldwas/VideoStacker/releases). Both
 | **Installs to** | `C:\Program Files\WarmButter\VideoStacker` | Nowhere |
 | **Updates** | Installs new versions itself | Download the new version |
 | **Settings** | `%APPDATA%\VideoStacker\settings.json` | `settings.json` beside the EXE |
+| **FFmpeg** | Shared with other Warm Butter apps in `C:\Program Files\WarmButter\_Common` | Inside the folder |
 
 To remove the installed copy, uninstall it from Settings > Apps. To remove a portable copy, delete its folder.
 

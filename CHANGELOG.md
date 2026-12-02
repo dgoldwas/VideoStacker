@@ -1,5 +1,9 @@
 # Changelog
 
+## v2026.12.02.2 — 2026-12-02
+
+- The installed copy uses FFmpeg from `C:\Program Files\WarmButter\_Common\FFmpeg`, shared with the other Warm Butter apps that use the same build, instead of keeping its own 184 MB copy. Windows counts the apps using it, and the last one uninstalled removes it. The portable zip still carries its own FFmpeg.
+
 ## v2026.12.02.1 — 2026-12-02
 
 - Rebuilt in Qt with the Warm Butter glass look shared with FrameGrabber, VideoTrimmer, and QuickResize: glass panels over a backdrop tinted by the chosen videos, a title bar merged with the File, Edit, and Help menus, and light, dark, and system themes with seven accents.

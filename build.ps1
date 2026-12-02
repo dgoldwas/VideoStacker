@@ -42,11 +42,13 @@ New-Item -ItemType Directory -Path $tools -Force | Out-Null
 Get-ChildItem -LiteralPath (Join-Path $ffmpegRoot 'bin') -File | Where-Object { $_.Extension -eq '.dll' -or $_.Name -in @('ffmpeg.exe', 'ffprobe.exe') } |
     ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $tools }
 Copy-Item -LiteralPath (Join-Path $ffmpegRoot 'LICENSE.txt') -Destination (Join-Path $tools 'FFmpeg-LICENSE.txt')
-@(
+# Byte-identical in every Warm Butter app, since installed apps share this folder: UTF-8 without BOM, CRLF.
+$buildNote = @(
     "Build source: https://github.com/BtbN/FFmpeg-Builds/releases/tag/$ffmpegRelease"
     "FFmpeg archive: $ffmpegName.zip (SHA-256 $ffmpegSha256)"
     'This is a GPL build of FFmpeg (it includes libx264). See FFmpeg-LICENSE.txt and https://ffmpeg.org/legal.html.'
-) | Set-Content -LiteralPath (Join-Path $tools 'FFmpeg-BUILD.txt') -Encoding utf8
+) -join "`r`n"
+[IO.File]::WriteAllText((Join-Path $tools 'FFmpeg-BUILD.txt'), "$buildNote`r`n", (New-Object Text.UTF8Encoding $false))
 
 # The tests run against the same FFmpeg that ships.
 $env:PATH = "$tools;$env:PATH"

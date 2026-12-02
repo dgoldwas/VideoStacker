@@ -42,9 +42,19 @@ class VideoInfo:
 # ---------------------------------------------------------------- tools
 
 
+# Installed Warm Butter apps share one copy of this FFmpeg build. Setup puts it in Program Files\WarmButter\_Common.
+SHARED_FFMPEG_BUILD = "9.0.2-btbn-2026-10-27"
+
+
+def shared_tools_folder() -> Path:
+    program_files = os.environ.get("ProgramW6432") or os.environ.get("ProgramFiles") or r"C:\Program Files"
+    return Path(program_files) / "WarmButter" / "_Common" / "FFmpeg" / SHARED_FFMPEG_BUILD
+
+
 def tool_path(name: str) -> str:
-    """The bundled ffmpeg.exe or ffprobe.exe, or the bare name to find it on PATH when running from source."""
-    roots = []
+    """ffmpeg.exe or ffprobe.exe: the shared copy an installed app uses, else the one a portable copy bundles,
+    else the bare name, to find it on PATH when running from source."""
+    roots = [shared_tools_folder()]
     unpacked = getattr(sys, "_MEIPASS", None)
     if unpacked:
         roots.append(Path(unpacked))

@@ -19,6 +19,8 @@ Video Stacker combines two videos into one MP4: stacked (A above B, playing toge
 
 The build ships the pinned GPL shared FFmpeg build that VideoTrimmer uses (BtbN `autobuild-2026-10-27-18-38`, checked by SHA-256), in `_internal\tools`. `build.ps1` downloads it once into `.cache`, then runs the tests against it. GPL is required for libx264.
 
+Installed Warm Butter apps share one copy of each FFmpeg build in `C:\Program Files\WarmButter\_Common\FFmpeg\<build>`. The installer leaves `_internal\tools` out of the app folder and installs `build\tools` there instead, with Inno Setup's `sharedfile` flag, so Windows counts the apps using each file and the last uninstall removes it. `core.tool_path` looks in that folder first, then in the app's own `tools` (the portable zip), then on `PATH`. The build id is `SHARED_FFMPEG_BUILD` in `vs/core.py` and `FfmpegBuild` in the installer script; `build-installer.ps1` refuses to build when they differ. `FFmpeg-BUILD.txt` must stay byte-identical across apps. A new FFmpeg build gets a new folder, so apps can move to it one at a time.
+
 ## Encoding
 
 `core.ENCODERS` holds the three encoder settings. Best quality is x264 `medium` at CRF 20. Faster tries NVENC (`p5`, `hq`, VBR at CQ 26, spatial and temporal AQ) when `core.nvenc_available()` finds an NVIDIA GPU, then x264 `veryfast`. The NVENC settings were chosen to give files the same size as Best quality: on a 30 s pair of 1080p test clips, x264 `medium` took 11.7 s (57 MB) and NVENC 6.8 s (59 MB, SSIM 0.993 against the x264 output). If the NVENC run fails, the window reruns it with x264.
