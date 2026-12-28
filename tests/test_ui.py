@@ -239,12 +239,54 @@ def test_closing_with_unchanged_preferences_does_not_ask(window, monkeypatch):
 
 def test_closing_while_a_video_is_made_asks_first(window, monkeypatch):
     window.is_running = True
-    monkeypatch.setattr("vs.window.ask", lambda *_a, **_k: "No")
+    monkeypatch.setattr("vs.window.ask", lambda *_a, **_k: "Cancel")
     window.close()
     assert window.isVisible() and not window._cancel.is_set()
-    monkeypatch.setattr("vs.window.ask", lambda *_a, **_k: "Yes")
+    asked = []
+    monkeypatch.setattr("vs.window.ask", lambda *a, **k: asked.append((a[3], k)) or a[3][-1])
     window.close()
     assert not window.isVisible() and window._cancel.is_set()
+    assert asked == [(("Cancel", "Stop and close"), {"danger": True})]
+
+
+@pytest.mark.skipif(not HAS_FFMPEG, reason="FFmpeg is not on PATH")
+def test_stopping_and_closing_leaves_no_partial_file(window, tmp_path, monkeypatch):
+    a = make_clip(tmp_path / "a.mp4", "1920x1080", 20, False)
+    window.set_video("a", a)
+    window.set_video("b", a)
+    wait(lambda: all(c and c.info for c in window.clips.values()))
+    output = Path(window.output_path)
+    window.start()
+    wait(output.exists)
+    monkeypatch.setattr("vs.window.ask", lambda *_a, **_k: "Stop and close")
+    window.close()
+    assert not window._job.is_alive() and not output.exists()
+
+
+@pytest.mark.parametrize(("installed", "action"), [(False, "Open download page"), (True, "Download and install")])
+def test_update_questions_name_their_action(window, monkeypatch, installed, action):
+    asked, opened, downloads = [], [], []
+    monkeypatch.setattr(updates, "is_installed", lambda: installed)
+    monkeypatch.setattr("vs.update_ui.QDesktopServices.openUrl", opened.append)
+    monkeypatch.setattr(window.updater, "_run", downloads.append)
+    window.updater.available = updates.AvailableUpdate("2099.01.01.1", "", "https://x/r", "", "", 0, None)
+    for answer in ("Cancel", None, action):
+        assert not opened and not downloads
+        monkeypatch.setattr("vs.update_ui.ask", lambda *a, **_k: asked.append(a[3]) or answer)
+        window.updater.install()
+    assert asked == [("Cancel", action)] * 3 and (len(opened), len(downloads)) == ((0, 1) if installed else (1, 0))
+
+
+def test_a_wrong_custom_size_is_explained_under_the_fields(window):
+    window.mode.segment("stitch").click()
+    window.resolution.segment("custom").click()
+    hint = window.frame_note.text()
+    window.width_edit.setText("1")
+    assert window.frame_note.text() == "The custom size must be at least 2 × 2 pixels."
+    assert window.frame_note.property("tone") == "error" and window.width_edit.property("invalid") == "true"
+    assert window.frame_note.palette().windowText().color().name().upper() == theme.colors.DANGER
+    window.width_edit.setText("1280")
+    assert window.frame_note.text() == hint and window.frame_note.property("tone") is None
 
 
 # ---------------------------------------------------------------- dialogs, toasts, and controls

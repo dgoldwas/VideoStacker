@@ -150,10 +150,10 @@ class UpdateController(QObject):
                 window,
                 f"Update {DISPLAY_NAME}",
                 f"{DISPLAY_NAME} {update.version} is available. You have {APP_VERSION}.\n\n"
-                "This copy is portable, so it can't update itself. Open the download page?",
-                ("No", "Yes"),
+                "This copy is portable, so it can't update itself. You can get the new version from its download page.",
+                ("Cancel", "Open download page"),
             )
-            if answer == "Yes":
+            if answer == "Open download page":
                 QDesktopServices.openUrl(QUrl(update.release_url))
             return
         if window.is_running:
@@ -167,9 +167,9 @@ class UpdateController(QObject):
             f"{DISPLAY_NAME} {update.version} is available. You have {APP_VERSION}.\n\n"
             f"Download it{size} and install it now? {DISPLAY_NAME} will close, Windows will ask for permission "
             f"to install, and {DISPLAY_NAME} will open again when the update is done.{kept}",
-            ("Cancel", "OK"),
+            ("Cancel", "Download and install"),
         )
-        if answer != "OK":
+        if answer != "Download and install":
             return
         self.busy = True
         self._show_busy("Downloading…")

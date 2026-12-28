@@ -6,6 +6,8 @@
 - Preferences remembers its place and size, as the main window does. Both are saved shortly after each move, not only on closing, and reopen on the same monitor. If that monitor is gone, or the place is off screen, the window moves to where it can be reached. A window closed while maximized no longer comes back a little smaller each time it is restored.
 - Buttons, fields, tooltips, and dialogs match WBTunes. Buttons reached with the keyboard have an accent ring.
 - News about updates appears as notifications at the bottom right of the video cards. Warnings stay until dismissed.
+- Dialog buttons say what they do, such as Stop and close, and a wrong custom size is explained under its fields.
+- Closing Video Stacker while a video is being made no longer leaves a partial file behind.
 - When a video can't be made, the reason is in plain words instead of FFmpeg's own.
 
 ## v2026.12.02.2 — 2026-12-02

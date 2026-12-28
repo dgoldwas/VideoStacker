@@ -61,6 +61,7 @@ from .widgets import ElidedLabel, Segmented, button, glass, label, repolish, set
 GITHUB_URL = "https://github.com/dgoldwas/VideoStacker"
 WARM_BUTTER_URL = "https://warmbutter.com"
 SLOTS = ("a", "b")
+FRAME_HINT = "Each clip keeps its shape, with black bars where it doesn’t fill the frame."
 
 
 def asset_path(name: str) -> Path:
@@ -367,6 +368,7 @@ class MainWindow(QMainWindow):
         self.output_custom = False
         self.is_running = False
         self._cancel = threading.Event()
+        self._job: threading.Thread | None = None
         self._last_output = ""
         self._chrome: frame.WindowChrome | None = None
         self._look = (self.settings.theme_mode, self.settings.accent)  # What is on screen, which Preferences may be previewing.
@@ -592,7 +594,9 @@ class MainWindow(QMainWindow):
         custom.addWidget(self.height_edit, 1)
         custom.addWidget(label("px", "caption"))
         stitch.addWidget(self.custom_row)
-        stitch.addWidget(label("Each clip keeps its shape, with black bars where it doesn’t fill the frame.", "caption", wrap=True))
+        self.frame_note = label(FRAME_HINT, "caption", wrap=True)
+        self.frame_note.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        stitch.addWidget(self.frame_note)
         layout.addWidget(self.stitch_options)
 
         layout.addSpacing(4)
@@ -967,8 +971,8 @@ class MainWindow(QMainWindow):
         if self.mode.value() == "stitch" and self.resolution.value() == "custom":
             try:
                 core.parse_size(self.width_edit.text(), self.height_edit.text())
-            except core.JobError as error:
-                return str(error)
+            except core.JobError:
+                return "Correct the custom size to continue."  # The reason is under the fields.
         if not self.output_path:
             return "Choose where to save the video."
         output = Path(self.output_path).resolve()
@@ -988,14 +992,18 @@ class MainWindow(QMainWindow):
         self.cards["a"].set_role("· first" if stitching else "· top")
         self.cards["b"].set_role("· second" if stitching else "· bottom")
 
-        custom_bad = False
+        size_problem = ""
         if stitching and self.resolution.value() == "custom":
             try:
                 core.parse_size(self.width_edit.text(), self.height_edit.text())
-            except core.JobError:
-                custom_bad = True
+            except core.JobError as error:
+                size_problem = str(error)
         for edit in (self.width_edit, self.height_edit):
-            set_prop(edit, "invalid", "true" if custom_bad else None)
+            set_prop(edit, "invalid", "true" if size_problem else None)
+        # Two lines either way, so the fields stay put while a size is typed.
+        self.frame_note.setMinimumHeight(self.frame_note.fontMetrics().lineSpacing() * 2)
+        self.frame_note.setText(size_problem or FRAME_HINT)
+        set_prop(self.frame_note, "tone", "error" if size_problem else None)
 
         # The drawing and the size under it.
         self.preview.mode = "stitch" if stitching else "stack"
@@ -1152,7 +1160,8 @@ class MainWindow(QMainWindow):
             else:
                 self._job_done.emit(output)
 
-        threading.Thread(target=work, name="ffmpeg", daemon=True).start()
+        self._job = threading.Thread(target=work, name="ffmpeg", daemon=True)
+        self._job.start()
 
     def _on_progress(self, fraction: float) -> None:
         if not self.is_running or self._cancel.is_set():
@@ -1297,8 +1306,8 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if self.is_running:
-            answer = ask(self.preferences or self, "Stop and close?", "A video is still being made. Stop it and close?", ("No", "Yes"))
-            if answer != "Yes":
+            answer = ask(self.preferences or self, "Stop and close?", "A video is still being made. Closing now stops it, and nothing is saved.", ("Cancel", "Stop and close"), danger=True)
+            if answer != "Stop and close":
                 event.ignore()
                 self.updater.show_state()
                 return
@@ -1306,6 +1315,8 @@ class MainWindow(QMainWindow):
             event.ignore()
             return
         self._cancel.set()
+        if self._job is not None:
+            self._job.join(5)  # The app must not exit before FFmpeg has stopped and its partial file is gone.
         settings_store.save(self.settings)
         self.updater.shutdown()
         self.updater.launch_pending()
