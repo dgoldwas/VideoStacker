@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import subprocess
 import sys
@@ -327,6 +328,23 @@ def progress_fraction(line: str, total: float) -> float | None:
         return None
 
 
+def describe_failure(details: str) -> str:
+    """Why FFmpeg stopped, in plain words rather than its own."""
+    text = details.lower()
+    saving = "error opening output" in text
+    if "no space left" in text:
+        return "The disk is full."
+    if "permission denied" in text:
+        if saving:
+            return "Windows didn’t allow saving there. The file may be open in another program, or the folder may be protected."
+        return "Windows didn’t allow one of the videos to be read."
+    if "no such file or directory" in text:
+        return "The folder to save into no longer exists." if saving else "One of the videos was moved or deleted."
+    if "invalid data found" in text and not saving:
+        return "One of the videos is damaged or incomplete."
+    return "The video tools stopped before it was finished."
+
+
 def run(args: list[str], total: float, progress: Callable[[float], None], cancel: threading.Event) -> None:
     """Run FFmpeg, reporting progress from 0 to 1. A failed or canceled run leaves no output file behind."""
     output = args[-1]
@@ -364,8 +382,9 @@ def run(args: list[str], total: float, progress: Callable[[float], None], cancel
         raise Cancelled()
     if code != 0:
         _remove(output)
-        message = "".join(errors).strip().splitlines()
-        raise JobError(message[-1] if message else f"FFmpeg stopped with code {code}.")
+        details = "".join(errors).strip()
+        logging.getLogger(__name__).warning("FFmpeg stopped with code %s: %s", code, details)
+        raise JobError(describe_failure(details))
 
 
 def _remove(path: str) -> None:

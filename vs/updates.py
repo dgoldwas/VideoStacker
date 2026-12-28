@@ -9,6 +9,7 @@ would leave the portable copy behind unchanged.
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import os
@@ -135,16 +136,25 @@ def _context() -> ssl.SSLContext:
     return ssl.create_default_context()
 
 
-def _describe(error: Exception) -> str:
+def describe(error: Exception) -> str:
+    """Why something failed, in plain words rather than Python's or Windows'."""
     if isinstance(error, urllib.error.HTTPError):
         if error.code == 403:
             return "GitHub is limiting requests. Try again in an hour."
-        return f"GitHub answered {error.code} {error.reason}."
+        return f"GitHub had a problem (error {error.code}). Try again later."
     if isinstance(error, urllib.error.URLError):
         return "No connection to GitHub."
     if isinstance(error, TimeoutError):
         return "GitHub did not answer in time."
-    return str(error) or type(error).__name__
+    if isinstance(error, ConnectionError):
+        return "The connection to GitHub was lost."
+    if isinstance(error, PermissionError):
+        return "Windows didn't allow it."
+    if isinstance(error, FileNotFoundError):
+        return "A file it needs is missing."
+    if isinstance(error, OSError) and error.errno == errno.ENOSPC:
+        return "The disk is full."
+    return "Something unexpected went wrong. Try again later."
 
 
 def check(current: str = APP_VERSION, timeout: float = 15) -> AvailableUpdate | None:
@@ -155,9 +165,9 @@ def check(current: str = APP_VERSION, timeout: float = 15) -> AvailableUpdate | 
     except urllib.error.HTTPError as error:
         if error.code == 404:  # No releases yet.
             return None
-        raise UpdateError(_describe(error)) from error
+        raise UpdateError(describe(error)) from error
     except (OSError, ValueError) as error:
-        raise UpdateError(_describe(error)) from error
+        raise UpdateError(describe(error)) from error
     return parse_latest_release(text, current)
 
 
@@ -190,7 +200,7 @@ def download(update: AvailableUpdate, progress: Callable[[float], None] | None =
         raise
     except (OSError, ValueError) as error:
         partial.unlink(missing_ok=True)
-        raise UpdateError(_describe(error)) from error
+        raise UpdateError(describe(error)) from error
     return target
 
 
@@ -231,6 +241,17 @@ def launch_installer_after_exit(setup: Path, version: str) -> None:
         creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP,
         close_fds=True,
     )
+
+
+def describe_failure(result: str) -> str:
+    """Turn the helper's "failed: ..." into plain words. Windows words the reason in its own language."""
+    text = result.lower()
+    if "exited with code" in text:
+        code = text.rsplit(" ", 1)[-1]
+        return "Setup was canceled." if code in ("2", "5") else f"Setup stopped with error {code}."
+    if "did not run" in text:
+        return "Setup didn't start."
+    return "Windows didn't start setup, or permission wasn't given."
 
 
 def take_last_result() -> str | None:

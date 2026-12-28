@@ -15,6 +15,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
 from vs import APP_NAME, APP_VERSION, DISPLAY_NAME, theme
+from vs.glass import FocusRing
 from vs.window import MainWindow, asset_path
 
 
@@ -25,6 +26,7 @@ def create_application(argv: list[str]) -> QApplication:
     app.setApplicationVersion(APP_VERSION)
     app.setStyle("Fusion")
     app.setFont(theme.ui_font(10))
+    FocusRing(app)
     app.setWindowIcon(QIcon(str(asset_path("VideoStacker.ico"))))
     return app
 

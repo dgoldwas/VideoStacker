@@ -156,3 +156,24 @@ def test_installed_copies_use_the_shared_ffmpeg(monkeypatch, tmp_path):
     shared.mkdir(parents=True)
     (shared / "ffmpeg.exe").write_bytes(b"")
     assert core.tool_path("ffmpeg.exe") == str(shared / "ffmpeg.exe")
+
+
+@pytest.mark.skipif(not HAS_FFMPEG, reason="FFmpeg is not on PATH")
+def test_ffmpeg_failures_are_told_in_plain_words(tmp_path):
+    good = make_clip(tmp_path / "good.mp4", "320x240", 1, False)
+    (tmp_path / "bad.mp4").write_bytes(b"not a video")
+    locked = tmp_path / "locked.mp4"
+    locked.write_bytes(b"")
+    locked.chmod(0o444)
+    out = str(tmp_path / "out.mp4")
+    cases = [
+        ([str(tmp_path / "gone.mp4"), out], "moved or deleted"),
+        ([str(tmp_path / "bad.mp4"), out], "damaged or incomplete"),
+        ([good, str(tmp_path / "nowhere" / "out.mp4")], "folder to save into no longer exists"),
+        ([good, str(locked)], "allow saving there"),
+    ]
+    for (source, output), words in cases:
+        with pytest.raises(core.JobError, match=words):
+            core.run(["ffmpeg", "-y", "-loglevel", "error", "-i", source, output], 1, lambda _: None, threading.Event())
+    assert core.describe_failure("x: No space left on device") == "The disk is full."
+    assert core.describe_failure("Conversion failed!") == "The video tools stopped before it was finished."

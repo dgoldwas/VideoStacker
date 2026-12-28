@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PySide6.QtCore import QEvent, Qt, Signal
-from PySide6.QtGui import QPainter, QPaintEvent
+from PySide6.QtGui import QIcon, QPainter, QPaintEvent
 from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QWidget
 
 from . import theme
@@ -52,6 +54,27 @@ class IconButton(QPushButton):
         super().changeEvent(event)
         if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.StyleChange):
             self.refresh_icon()
+
+    def enterEvent(self, event: object) -> None:
+        super().enterEvent(event)
+        if self._color_role == "MUTED" and not self.text():  # A bare icon brightens under the pointer.
+            self.setIcon(theme.icon(self._name, theme.colors.TEXT, self._size))
+
+    def leaveEvent(self, event: object) -> None:
+        super().leaveEvent(event)
+        self.refresh_icon()
+
+
+class IconLabel(QWidget):
+    """Draws an icon at paint time, so it stays sharp at any display scale."""
+
+    def __init__(self, icon: Callable[[], QIcon], side: int, parent: QWidget | None = None):
+        super().__init__(parent)
+        self._icon = icon
+        self.setFixedSize(side, side)
+
+    def paintEvent(self, _event: QPaintEvent) -> None:
+        self._icon().paint(QPainter(self), self.rect())
 
 
 def button(text: str = "", kind: str | None = None, icon_name: str | None = None, color_role: str = "TEXT", tooltip: str = "") -> QPushButton:
@@ -103,6 +126,7 @@ class Segmented(QWidget):
         self.setObjectName("Segmented")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         layout = QHBoxLayout(self)
+        self.setFixedHeight(32)
         layout.setContentsMargins(3, 3, 3, 3)
         layout.setSpacing(2)
         self._group = QButtonGroup(self)

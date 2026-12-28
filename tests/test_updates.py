@@ -110,3 +110,12 @@ def test_installs_into_warm_butter_program_files(monkeypatch):
 def test_the_tkinter_release_without_installer_is_ignored():
     # v2026.09.04 shipped only a portable EXE.
     assert updates.parse_latest_release(release("v2026.09.04", assets=[]), "2026.12.02.1") is None
+
+
+def test_update_problems_are_told_in_plain_words():
+    raw = PermissionError(13, "Access is denied", "C:/x")
+    assert updates.describe(raw) == "Windows didn't allow it."
+    assert "WinError" not in updates.describe(OSError(22, "[WinError 87] The parameter is incorrect"))
+    assert updates.describe_failure("failed: setup did not run") == "Setup didn't start."
+    assert updates.describe_failure("failed: setup exited with code 5") == "Setup was canceled."
+    assert "permission" in updates.describe_failure("failed: This command cannot be run due to the error: The operation was canceled by the user.")

@@ -14,6 +14,7 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
 from . import APP_NAME, theme
+from .placement import Placement, from_json, from_qt_geometry, to_json
 from .updates import app_folder, is_installed
 
 
@@ -38,7 +39,6 @@ CHOICES = {
 class Settings:
     theme_mode: str = theme.DEFAULT_MODE
     accent: str = theme.DEFAULT_ACCENT
-    geometry: str = ""
     mode: str = "stack"
     audio: str = "a"
     length: str = "a"
@@ -69,21 +69,48 @@ def parse(raw: object) -> Settings:
     return result
 
 
-def load(path: Path | None = None) -> Settings:
-    path = path or settings_path()
+def _read(path: Path) -> dict[str, object]:
     try:
-        return parse(json.loads(path.read_text(encoding="utf-8")))
+        raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return Settings()
+        return {}
+    return raw if isinstance(raw, dict) else {}
 
 
-def save(settings: Settings, path: Path | None = None) -> None:
-    path = path or settings_path()
+def _merge(path: Path, changes: dict[str, object]) -> None:
+    """Write `changes` into the file, leaving everything else in it alone."""
     try:
+        if path.exists():
+            path.read_bytes()  # If it can't be read just now, don't replace it with less.
         path.parent.mkdir(parents=True, exist_ok=True)
         handle, temporary = tempfile.mkstemp(prefix=".settings-", suffix=".json", dir=path.parent)
         with os.fdopen(handle, "w", encoding="utf-8") as stream:
-            json.dump(asdict(settings), stream, indent=2)
+            json.dump({**_read(path), **changes}, stream, indent=2)
         os.replace(temporary, path)
     except OSError:
         pass
+
+
+def load(path: Path | None = None) -> Settings:
+    return parse(_read(path or settings_path()))
+
+
+def save(settings: Settings, path: Path | None = None) -> None:
+    _merge(path or settings_path(), asdict(settings))
+
+
+def load_placement(name: str) -> Placement | None:
+    """Where the window called `name` was last, or None when unknown or damaged."""
+    raw = _read(settings_path())
+    windows = raw.get("windows")
+    saved = from_json(windows.get(name)) if isinstance(windows, dict) else None
+    if saved is None and name == "main":
+        return from_qt_geometry(raw.get("geometry"))
+    return saved
+
+
+def save_placement(name: str, placement: Placement) -> None:
+    """Remember one window's place."""
+    path = settings_path()
+    windows = _read(path).get("windows")
+    _merge(path, {"windows": {**(windows if isinstance(windows, dict) else {}), name: to_json(placement)}})

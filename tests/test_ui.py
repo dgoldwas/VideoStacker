@@ -4,9 +4,12 @@ import time
 from pathlib import Path
 
 import pytest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QCoreApplication, QEvent, QMargins, Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QPushButton
 
-from vs import settings as settings_store
+from vs import glass, settings as settings_store, theme, updates
+from vs.preferences import PreferencesDialog
 from tests.test_core import HAS_FFMPEG, make_clip
 
 
@@ -20,7 +23,10 @@ def window(monkeypatch, tmp_path):
     win = MainWindow()
     win.show()
     yield win
+    win.is_running = False
     win.close()
+    win.deleteLater()  # Closed windows would still be restyled by every later theme change.
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     app.processEvents()
 
 
@@ -36,16 +42,12 @@ def wait(condition, seconds=60):
 def test_starts_empty_and_waits_for_two_videos(window):
     assert not window.create_button.isEnabled()
     assert window.status.text() == "Choose two videos to begin."
-    window.show_preferences  # The menus exist and are wired.
     assert window.menu_update.text() == "Check for updates"
 
 
 def test_themes_switch_live(window):
-    from vs import theme
-
     for mode in ("Light", "Dark"):
-        window.settings.theme_mode = mode
-        window.apply_theme()
+        window.show_look(mode, "Butter")
         assert theme.colors.DARK is (mode == "Dark")
 
 
@@ -127,3 +129,191 @@ def test_faster_falls_back_when_the_gpu_encode_fails(window, tmp_path, monkeypat
     wait(lambda: not window.is_running)
     assert window.status.text() == "Saved out.mp4"
     assert core.probe(str(tmp_path / "out.mp4")).duration > 0.5
+
+
+def test_an_unexpected_failure_is_told_in_plain_words(window):
+    window._on_failed("The disk is full.")
+    assert window.status.text() == "Couldn’t create the video. The disk is full." and window.toasts.toasts == []
+
+
+# ---------------------------------------------------------------- Preferences
+
+
+def use_preferences(monkeypatch, act):
+    """Run `act` with the open dialog in place of waiting for a person."""
+
+    def run(dialog):
+        dialog.show()
+        act(dialog)
+        return dialog.result()
+
+    monkeypatch.setattr(PreferencesDialog, "exec", run)
+
+
+def saved_look():
+    saved = settings_store.load()
+    return saved.theme_mode, saved.accent
+
+
+def test_ctrl_comma_previews_and_ok_saves(window, monkeypatch):
+    seen = []
+
+    def act(dialog):
+        assert dialog.windowTitle() == "Preferences" and [tab.text() for tab in dialog.tabs.tabs] == ["Appearance"]
+        assert dialog.look() == ("Dark", "Butter") and not dialog.has_changes()
+        QTest.mouseClick(dialog.mode.segment("Light"), Qt.MouseButton.LeftButton)
+        QTest.mouseClick(dialog.accents["Graphite"], Qt.MouseButton.LeftButton)
+        assert not theme.colors.DARK and theme.colors.ACCENT == theme.ACCENTS["Graphite"].light
+        assert theme.colors.ON_ACCENT == "#FFFFFF" and dialog.has_changes()
+        settings_store.save(window.settings)  # Something else saving meanwhile must not keep the preview.
+        seen.append(saved_look())
+        QTest.keyClick(dialog, Qt.Key.Key_Return)
+        assert not dialog.isVisible()
+
+    use_preferences(monkeypatch, act)
+    edit = window.menu_bar.actions()[1].menu()
+    assert edit.actions()[-1].text() == "&Preferences…"
+    window.activateWindow()
+    wait(window.isActiveWindow, 5)
+    QTest.keyClick(window, Qt.Key.Key_Comma, Qt.KeyboardModifier.ControlModifier)
+    assert seen == [("Dark", "Butter")] and saved_look() == ("Light", "Graphite")
+    assert not theme.colors.DARK and window.preferences is None
+
+
+@pytest.mark.parametrize("cancel", ["button", "escape", "enter on Cancel"])
+def test_cancel_restores_every_setting(window, monkeypatch, cancel):
+    settings_store.save(window.settings)
+    before = settings_store.load()
+
+    def act(dialog):
+        dialog.mode.segment("Light").click()
+        dialog.accents["Rose"].click()
+        assert theme.colors.ACCENT == theme.ACCENTS["Rose"].light
+        if cancel == "button":
+            dialog.cancel_button.click()
+        elif cancel == "escape":
+            QTest.keyClick(dialog, Qt.Key.Key_Escape)
+        else:
+            dialog.activateWindow()
+            dialog.cancel_button.setFocus()
+            QTest.keyClick(dialog.cancel_button, Qt.Key.Key_Return)
+        assert not dialog.isVisible()
+
+    use_preferences(monkeypatch, act)
+    window.show_preferences()
+    assert window.settings == before and settings_store.load() == before
+    assert theme.colors.DARK and theme.colors.ACCENT == theme.ACCENTS["Butter"].dark
+
+
+@pytest.mark.parametrize(("answer", "closes", "accent"), [("Cancel", False, "Butter"), (None, False, "Butter"), ("Don’t save", True, "Butter"), ("Save", True, "Sky")])
+def test_an_update_asks_about_unsaved_preferences(window, tmp_path, monkeypatch, answer, closes, accent):
+    asked, launched = [], []
+    monkeypatch.setattr("vs.window.ask", lambda _parent, title, *_a, **_k: asked.append(title) or answer)
+    monkeypatch.setattr(updates, "launch_installer_after_exit", lambda *args: launched.append(args))
+    window.updater.available = updates.AvailableUpdate("2099.01.01.1", "", "", "", "", 0, None)
+
+    def act(dialog):
+        dialog.accents["Sky"].click()
+        window.updater._on_downloaded(tmp_path / "Setup.exe")
+        assert asked == ["Save your Preferences changes?"]
+        assert window.isVisible() is not closes and dialog.isVisible() is not closes and bool(launched) is closes
+        if not closes:
+            assert dialog.has_changes() and window.menu_update.text() == "Install update" and window.menu_update.isEnabled()
+            assert "update is ready" in window.toasts.toasts[-1].text
+            dialog.reject()
+
+    use_preferences(monkeypatch, act)
+    window.show_preferences()
+    assert window.settings.accent == accent
+    if closes:
+        assert saved_look()[1] == accent
+    window.updater.pending_setup = None
+
+
+def test_closing_with_unchanged_preferences_does_not_ask(window, monkeypatch):
+    monkeypatch.setattr("vs.window.ask", lambda *_a, **_k: pytest.fail("asked"))
+    use_preferences(monkeypatch, lambda _dialog: window.close())
+    window.show_preferences()
+    assert not window.isVisible()
+
+
+def test_closing_while_a_video_is_made_asks_first(window, monkeypatch):
+    window.is_running = True
+    monkeypatch.setattr("vs.window.ask", lambda *_a, **_k: "No")
+    window.close()
+    assert window.isVisible() and not window._cancel.is_set()
+    monkeypatch.setattr("vs.window.ask", lambda *_a, **_k: "Yes")
+    window.close()
+    assert not window.isVisible() and window._cancel.is_set()
+
+
+# ---------------------------------------------------------------- dialogs, toasts, and controls
+
+
+@pytest.mark.parametrize(("key", "result"), [(Qt.Key.Key_Return, "OK"), (Qt.Key.Key_Escape, None)])
+def test_dialog_buttons_and_keys(window, monkeypatch, key, result):
+    seen = []
+
+    def run(dialog):
+        dialog.show()
+        row = sorted(dialog.findChildren(QPushButton), key=lambda item: item.x())
+        seen.extend((item.text(), item.property("kind"), item.height()) for item in row)
+        QTest.keyClick(dialog, key)
+
+    monkeypatch.setattr(glass.GlassDialog, "exec", run)
+    assert glass.ask(window, "Title", "Words", ("Cancel", "OK")) == result
+    assert seen == [("Cancel", None, 32), ("OK", "primary", 32)]
+    seen.clear()
+    window.show_about()
+    window.show_shortcuts()
+    assert [text for text, *_ in seen] == ["OK", "OK"]
+
+
+def test_toasts_stack_time_out_and_do_not_repeat(window):
+    assert glass.notice_ms("Short") == 8000 and glass.notice_ms("x" * 90) == 12000 and glass.notice_ms("x" * 900) == 30000
+    window.notify("First")
+    window.notify("Second")
+    window.notify("First")
+    first, second = window.toasts.toasts
+    area = first.parentWidget()
+    assert first.width() == 380 and area.width() - second.geometry().right() - 1 == 16
+    assert area.height() - second.geometry().bottom() - 1 == 44 and second.y() - first.geometry().bottom() - 1 == 8
+    first.timer.timeout.emit()
+    assert window.toasts.toasts == [second]
+
+
+def test_update_news_is_a_toast_and_leaves_the_status_bar_alone(window):
+    status = window.status.text()
+    window.updater._on_checked(None, manual=True)
+    window.updater._on_check_failed("No connection to GitHub.", manual=True)
+    news, problem = window.toasts.toasts
+    assert "up to date" in news.text and news.timer.isActive()
+    assert "No connection" in problem.text and problem.warning and not problem.timer.isActive()
+    problem.close_button.click()
+    assert window.toasts.toasts == [news] and window.status.text() == status
+
+
+def test_focus_ring_is_for_the_keyboard(window):
+    def ring():
+        return [child for child in window.children() if isinstance(child, glass._RingOverlay) and child.isVisible()]
+
+    window.activateWindow()
+    wait(window.isActiveWindow, 5)
+    target = window.output_button
+    target.setFocus()
+    assert ring() == []
+    QTest.keyClick(target, Qt.Key.Key_Backtab, Qt.KeyboardModifier.ShiftModifier)
+    QTest.keyClick(QApplication.focusWidget(), Qt.Key.Key_Tab)
+    assert QApplication.focusWidget() is target
+    overlay, = ring()
+    assert overlay.size() == target.size().grownBy(QMargins(2, 2, 2, 2))
+
+
+def test_standard_control_sizes(window):
+    window.mode.segment("stitch").click()
+    window.resolution.segment("custom").click()
+    window.result_row.show()
+    QApplication.processEvents()
+    for control in (window.create_button, window.play_button, window.mode, window.speed, window.resolution, window.width_edit, window.swap_button):
+        assert control.height() == 32, control
+    assert window.swap_button.width() == 32

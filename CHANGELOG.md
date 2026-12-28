@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Settings is now Preferences, with a tab down the side and Cancel and OK. The theme and accent still preview at once, but nothing is kept until you choose OK. If an update is ready to install while Preferences has unsaved changes, Video Stacker asks about them first.
+- Preferences remembers its place and size, as the main window does. Both are saved shortly after each move, not only on closing, and reopen on the same monitor. If that monitor is gone, or the place is off screen, the window moves to where it can be reached. A window closed while maximized no longer comes back a little smaller each time it is restored.
+- Buttons, fields, tooltips, and dialogs match WBTunes. Buttons reached with the keyboard have an accent ring.
+- News about updates appears as notifications at the bottom right of the video cards. Warnings stay until dismissed.
+- When a video can't be made, the reason is in plain words instead of FFmpeg's own.
+
 ## v2026.12.02.2 — 2026-12-02
 
 - The installed copy uses FFmpeg from `C:\Program Files\WarmButter\_Common\FFmpeg`, shared with the other Warm Butter apps that use the same build, instead of keeping its own 184 MB copy. Windows counts the apps using it, and the last one uninstalled removes it. The portable zip still carries its own FFmpeg.

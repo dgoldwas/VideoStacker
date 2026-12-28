@@ -11,6 +11,9 @@ Video Stacker combines two videos into one MP4: stacked (A above B, playing toge
 - `vs/window.py` is the main window: the two video cards, the output panel with its layout drawing, the title bar (icon, menus, title, caption buttons) and the status bar. Probing and FFmpeg runs happen on worker threads that report back through Qt signals.
 - `vs/frame.py` merges the Windows title bar into the window's own top bar. The window is frameless to Qt but keeps its native frame styles, so resizing, snapping, the shadow and animations stay Windows' own. It answers `WM_NCCALCSIZE` and `WM_NCHITTEST`, and reports the maximize button as `HTMAXBUTTON` so Windows 11 shows snap layouts there.
 - `vs/theme.py` holds the shared Warm Butter colors and accents, the glass tokens, the Qt stylesheet, and the icons. The backdrop takes a few pixels of color from each video's preview, muted, at 22% (dark) or 16% (light).
+- `vs/glass.py` holds the WBTunes-style parts a stylesheet can't draw: message dialogs (`ask`, `GlassDialog`), notifications (`ToastStack`), side tabs, and the keyboard focus ring. The controls' stylesheet is `_CONTROLS` in `vs/theme.py`. QuickResize has the same parts. Use `ask` rather than `QMessageBox`, and `MainWindow.notify` for news that isn't about the video being made; the status bar covers that.
+- `vs/preferences.py` is the Preferences window. It previews the look and holds the choices; `MainWindow._keep_look` saves them on OK.
+- `vs/placement.py` remembers where each window was, under `windows` in `settings.json`. The main window draws its own title bar, so Qt's `normalGeometry()` is wrong while it is maximized; the last normal place is tracked instead.
 - `vs/settings.py` reads and writes `settings.json`: beside a portable EXE, or `%APPDATA%\VideoStacker` for an installed copy or from source. A copy counts as installed when Inno Setup's `unins000.exe` sits beside the EXE.
 - `vs/updates.py` asks GitHub for the latest release of `dgoldwas/VideoStacker`, downloads and verifies its `-Setup.exe`, and starts a hidden PowerShell helper that waits for the app to exit, runs setup through UAC, and reopens the app. `vs/update_ui.py` drives Help → Check for updates and the status-bar link. Releases without a Setup.exe that are older than the running version are ignored.
 - `installer/VideoStacker.iss` installs the folder build into `C:\Program Files\WarmButter\VideoStacker`. Never change its `AppId`.
@@ -24,6 +27,10 @@ Installed Warm Butter apps share one copy of each FFmpeg build in `C:\Program Fi
 ## Encoding
 
 `core.ENCODERS` holds the three encoder settings. Best quality is x264 `medium` at CRF 20. Faster tries NVENC (`p5`, `hq`, VBR at CQ 26, spatial and temporal AQ) when `core.nvenc_available()` finds an NVIDIA GPU, then x264 `veryfast`. The NVENC settings were chosen to give files the same size as Best quality: on a 30 s pair of 1080p test clips, x264 `medium` took 11.7 s (57 MB) and NVENC 6.8 s (59 MB, SSIM 0.993 against the x264 output). If the NVENC run fails, the window reruns it with x264.
+
+## Tests
+
+`tests/conftest.py` points settings and temporary files at a throwaway folder and blocks the network, and `tests/throwaway.py` stops the run if anything would still reach the real ones. Any script that opens the app's windows should call `throwaway.use(folder)` before importing `vs`.
 
 ## Version policy
 

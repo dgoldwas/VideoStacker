@@ -1,7 +1,7 @@
 """Colors, fonts, the application stylesheet, and the icon set.
 
-The values match FrameGrabber, VideoTrimmer and QuickResize, so the Warm Butter apps look alike: a near-black
-(or near-white) base tinted by the videos, glass panels that are lit along their top edge, and one accent.
+The palette matches FrameGrabber, VideoTrimmer and QuickResize: a near-black (or near-white) base tinted by the
+videos, glass panels that are lit along their top edge, and one accent. The controls match WBTunes.
 """
 
 from __future__ import annotations
@@ -49,13 +49,9 @@ class Colors:
     GLASS_EDGE_TOP: str
     CONTROL: str
     CONTROL_HOVER: str
-    CONTROL_PRESSED: str
-    CONTROL_BORDER: str
-    SELECTED: str
     HAIRLINE: str
     OUTLINE: str
     WELL: str
-    WELL_BORDER: str
     STAGE: str
     MENU: str
     MENU_BORDER: str
@@ -64,10 +60,35 @@ class Colors:
     FAINT: str
     SUCCESS: str
     DANGER: str
+    WARNING: str
     BACKDROP_OPACITY: float
+    # Control fills shared with WBTunes. They are #AARRGGBB, so they sit on any background.
+    PANEL: str
+    TEXT_BODY: str
+    QUIET: str
+    QUIET_HOVER: str
+    QUIET_PRESSED: str
+    SUBTLE: str
+    HOVER: str
+    SELECTED: str
+    TRACK: str
+    SEGMENT: str
+    SEGMENT_ON: str
+    FIELD: str
+    FIELD_FOCUS: str
+    FIELD_BORDER: str
+    DIVIDER: str
+    DIALOG_BORDER: str
+    TOAST: str
+    TOAST_BORDER: str
+    SCROLL: str
+    SCROLL_HOVER: str
+    ERROR_BORDER: str
+    DANGER_FILL: str = "#C4453B"
     ACCENT: str = ACCENTS[DEFAULT_ACCENT].dark
     ACCENT_TEXT: str = ACCENTS[DEFAULT_ACCENT].dark
-    ON_ACCENT: str = "#14161A"
+    ON_ACCENT: str = "#1A1A1C"
+    SELECTION_MARK: str = ACCENTS[DEFAULT_ACCENT].dark
     ACCENT_SOFT: str = "rgba(245, 196, 81, 40)"
 
 
@@ -78,20 +99,32 @@ def _rgba(r: int, g: int, b: int, a: int) -> str:
 DARK = Colors(
     DARK=True, BG="#0D0F13", WINDOW_BORDER="#282C34",
     GLASS=_rgba(255, 255, 255, 14), GLASS_EDGE=_rgba(255, 255, 255, 22), GLASS_EDGE_TOP=_rgba(255, 255, 255, 44),
-    CONTROL=_rgba(255, 255, 255, 16), CONTROL_HOVER=_rgba(255, 255, 255, 30), CONTROL_PRESSED=_rgba(0, 0, 0, 56),
-    CONTROL_BORDER=_rgba(255, 255, 255, 26), SELECTED=_rgba(255, 255, 255, 36), HAIRLINE=_rgba(255, 255, 255, 20),
-    OUTLINE=_rgba(255, 255, 255, 40), WELL="#121419", WELL_BORDER="#2C3038", STAGE="#07080B",
+    CONTROL=_rgba(255, 255, 255, 16), CONTROL_HOVER=_rgba(255, 255, 255, 30),
+    HAIRLINE=_rgba(255, 255, 255, 20),
+    OUTLINE=_rgba(255, 255, 255, 40), WELL="#121419", STAGE="#07080B",
     MENU="#1B1F27", MENU_BORDER="#363B46", TEXT="#F2F4F8", MUTED="#A6AEBD", FAINT="#8C95A6",
-    SUCCESS="#3DDC97", DANGER="#FF8A8A", BACKDROP_OPACITY=0.22,
+    SUCCESS="#3DDC97", DANGER="#FF8A8A", WARNING="#E9B44C", BACKDROP_OPACITY=0.22,
+    PANEL="#1B1F27",
+    TEXT_BODY="#D6D6DA", QUIET="#12FFFFFF", QUIET_HOVER="#1FFFFFFF", QUIET_PRESSED="#0DFFFFFF", SUBTLE="#09FFFFFF",
+    HOVER="#0FFFFFFF", SELECTED="#17FFFFFF", TRACK="#24FFFFFF", SEGMENT="#0FFFFFFF", SEGMENT_ON="#21FFFFFF",
+    FIELD="#0FFFFFFF", FIELD_FOCUS="#17FFFFFF", FIELD_BORDER="#17FFFFFF", DIVIDER="#12FFFFFF",
+    DIALOG_BORDER="#1AFFFFFF", TOAST="#343439", TOAST_BORDER="#24FFFFFF", SCROLL="#33FFFFFF", SCROLL_HOVER="#59FFFFFF",
+    ERROR_BORDER="#E5645A",
 )
 LIGHT = Colors(
     DARK=False, BG="#F0F0F3", WINDOW_BORDER="#C8C8CE",
     GLASS=_rgba(255, 255, 255, 158), GLASS_EDGE=_rgba(0, 0, 0, 24), GLASS_EDGE_TOP=_rgba(255, 255, 255, 255),
-    CONTROL=_rgba(0, 0, 0, 13), CONTROL_HOVER=_rgba(0, 0, 0, 23), CONTROL_PRESSED=_rgba(0, 0, 0, 36),
-    CONTROL_BORDER=_rgba(0, 0, 0, 31), SELECTED="#FFFFFF", HAIRLINE=_rgba(0, 0, 0, 22),
-    OUTLINE=_rgba(0, 0, 0, 40), WELL="#E8E8EC", WELL_BORDER="#CECED5", STAGE="#16181D",
+    CONTROL=_rgba(0, 0, 0, 13), CONTROL_HOVER=_rgba(0, 0, 0, 23),
+    HAIRLINE=_rgba(0, 0, 0, 22),
+    OUTLINE=_rgba(0, 0, 0, 40), WELL="#E8E8EC", STAGE="#16181D",
     MENU="#FCFCFD", MENU_BORDER="#D6D6DB", TEXT="#1B1B1E", MUTED="#55555C", FAINT="#6A6A74",
-    SUCCESS="#2E7D4F", DANGER="#B3261E", BACKDROP_OPACITY=0.16,
+    SUCCESS="#2E7D4F", DANGER="#B3261E", WARNING="#825806", BACKDROP_OPACITY=0.16,
+    PANEL="#FCFCFD",
+    TEXT_BODY="#2C2C31", QUIET="#0D000000", QUIET_HOVER="#17000000", QUIET_PRESSED="#08000000", SUBTLE="#08000000",
+    HOVER="#0D000000", SELECTED="#12000000", TRACK="#1F000000", SEGMENT="#0D000000", SEGMENT_ON="#FFFFFF",
+    FIELD="#FFFFFF", FIELD_FOCUS="#FFFFFF", FIELD_BORDER="#1F000000", DIVIDER="#12000000",
+    DIALOG_BORDER="#17000000", TOAST="#FFFFFF", TOAST_BORDER="#1F000000", SCROLL="#33000000", SCROLL_HOVER="#59000000",
+    ERROR_BORDER="#D93025",
 )
 colors = DARK
 
@@ -123,9 +156,9 @@ def apply(dark: bool, name: str) -> bool:
     tint = ACCENTS[accent_name(name)]
     fill = tint.dark if dark else tint.light
     ink = tint.dark if dark else tint.ink
-    on_fill = "#14161A" if contrast("#14161A", fill) >= contrast("#FFFFFF", fill) else "#FFFFFF"
+    on_fill = max(("#1A1A1C", "#FFFFFF"), key=lambda color: contrast(color, fill))
     soft = QColor(ink)
-    selected = replace(base, ACCENT=fill, ACCENT_TEXT=ink, ON_ACCENT=on_fill,
+    selected = replace(base, ACCENT=fill, ACCENT_TEXT=ink, ON_ACCENT=on_fill, SELECTION_MARK=ink if dark else base.TEXT,
                        ACCENT_SOFT=_rgba(soft.red(), soft.green(), soft.blue(), 46 if dark else 34))
     app = QApplication.instance()
     if colors == selected and app.styleSheet():
@@ -145,8 +178,24 @@ def apply(dark: bool, name: str) -> bool:
     for key in (role.WindowText, role.Text, role.ButtonText):
         palette.setColor(QPalette.ColorGroup.Disabled, key, QColor(colors.FAINT))
     QApplication.setPalette(palette)
-    app.setStyleSheet(_STYLESHEET.format_map(vars(colors)))
+    app.setStyleSheet((_CONTROLS + _APP).format_map({
+        **vars(colors),
+        "ACCENT_HOVER": _translucent(colors.ACCENT, 230),
+        "ACCENT_PRESSED": _translucent(colors.ACCENT, 194),
+        "DANGER_HOVER": _translucent(colors.DANGER_FILL, 230),
+        "DANGER_PRESSED": _translucent(colors.DANGER_FILL, 194),
+    }))
     return True
+
+
+def is_dark() -> bool:
+    return colors.DARK
+
+
+def _translucent(color: str, alpha: int) -> str:
+    result = QColor(color)
+    result.setAlpha(alpha)
+    return result.name(QColor.NameFormat.HexArgb)
 
 
 _ICONS = {
@@ -164,6 +213,8 @@ _ICONS = {
     "resize": '<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M14 7h3v3M10 17H7v-3M17 7l-4.5 4.5M7 17l4.5-4.5"/>',
     "download": '<path d="M12 4v11M7 10l5 5 5-5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
     "upload": '<path d="M12 16V5M7 10l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+    "info": '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.2"/>',
+    "palette": '<path d="M12 3a9 9 0 0 0 0 18c1.5 0 2.2-.9 2.2-2 0-1.3-1-1.6-1-2.7 0-1 .8-1.7 1.9-1.7H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><circle cx="7.6" cy="12.4" r=".9"/><circle cx="9.6" cy="8.2" r=".9"/><circle cx="14.6" cy="7.6" r=".9"/>',
     "monitor": '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/>',
     "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
     "moon": '<path d="M20 15A8 8 0 1 1 9 4a7 7 0 0 0 11 11z"/>',
@@ -219,29 +270,104 @@ def mono_font(point_size: float = 9.5) -> QFont:
     return font
 
 
-_STYLESHEET = """
+# The standard controls, matching WBTunes. QuickResize has the same block. Keyboard focus is drawn by glass.FocusRing.
+_CONTROLS = """
 * {{ outline: none; }}
 QWidget {{ color: {TEXT}; }}
+QLabel {{ background: transparent; }}
+QLabel[role="title"] {{ font-size: 18px; font-weight: 600; }}
+QLabel[role="dialogTitle"] {{ font-size: 17px; font-weight: 600; }}
+QLabel[role="dialogBody"] {{ color: {TEXT_BODY}; font-size: 13px; }}
+QLabel[role="field"] {{ color: {MUTED}; font-size: 13px; }}
+QLabel[role="heading"] {{ font-size: 13px; font-weight: 600; }}
+QLabel[role="hint"] {{ color: {FAINT}; font-size: 13px; }}
+QLabel[role="hint"][tone="warn"] {{ color: {WARNING}; }}
+QLabel[role="hint"][tone="error"] {{ color: {DANGER}; }}
+
+QPushButton {{
+    background: {QUIET}; border: none; border-radius: 8px;
+    padding: 0 14px; font-size: 13px; min-height: 32px;
+}}
+QPushButton:hover {{ background: {QUIET_HOVER}; }}
+QPushButton:pressed {{ background: {QUIET_PRESSED}; color: {TEXT_BODY}; }}
+QPushButton:disabled {{ background: {SUBTLE}; color: {FAINT}; }}
+
+QPushButton[kind="primary"] {{ background: {ACCENT}; color: {ON_ACCENT}; font-weight: 600; }}
+QPushButton[kind="primary"]:hover {{ background: {ACCENT_HOVER}; }}
+QPushButton[kind="primary"]:pressed {{ background: {ACCENT_PRESSED}; }}
+QPushButton[kind="primary"]:disabled {{ background: {QUIET}; color: {FAINT}; }}
+
+QPushButton[kind="danger"] {{ background: {DANGER_FILL}; color: #FFFFFF; font-weight: 600; }}
+QPushButton[kind="danger"]:hover {{ background: {DANGER_HOVER}; }}
+QPushButton[kind="danger"]:pressed {{ background: {DANGER_PRESSED}; }}
+QPushButton[kind="danger"]:disabled {{ background: {QUIET}; color: {FAINT}; }}
+
+QPushButton[kind="ghost"] {{ background: transparent; color: {MUTED}; padding: 0 10px; }}
+QPushButton[kind="ghost"]:hover {{ background: {QUIET_HOVER}; }}
+QPushButton[kind="ghost"]:pressed {{ background: {QUIET_PRESSED}; }}
+QPushButton[kind="ghost"]:disabled {{ background: transparent; color: {FAINT}; }}
+
+QPushButton[kind="icon"] {{ background: transparent; padding: 0; min-width: 32px; max-width: 32px; max-height: 32px; }}
+QPushButton[kind="icon"]:hover {{ background: {QUIET_HOVER}; }}
+QPushButton[kind="icon"]:pressed {{ background: {QUIET_PRESSED}; }}
+QPushButton[kind="icon"]:disabled {{ background: transparent; }}
+QPushButton[kind="toastClose"] {{ background: transparent; padding: 0; border-radius: 7px; min-width: 26px; max-width: 26px; min-height: 26px; max-height: 26px; }}
+QPushButton[kind="toastClose"]:hover {{ background: {QUIET_HOVER}; }}
+QPushButton[kind="toastClose"]:pressed {{ background: {QUIET_PRESSED}; }}
+
+#Segmented {{ background: {SEGMENT}; border: none; border-radius: 8px; }}
+QPushButton[kind="segment"] {{ background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 0 2px; color: {MUTED}; min-height: 24px; max-height: 24px; }}
+QPushButton[kind="segment"]:hover {{ color: {TEXT}; }}
+QPushButton[kind="segment"]:checked {{ background: {SEGMENT_ON}; border-color: {DIVIDER}; color: {TEXT}; font-weight: 600; }}
+QPushButton[kind="segment"]:disabled {{ color: {FAINT}; }}
+QPushButton[kind="segment"]:checked:disabled {{ background: {QUIET}; color: {MUTED}; }}
+
+QLineEdit {{
+    background: {FIELD}; border: 1px solid {FIELD_BORDER}; border-radius: 7px; padding: 0 7px; min-height: 30px;
+    font-size: 13px; selection-background-color: {ACCENT}; selection-color: {ON_ACCENT};
+}}
+QLineEdit:focus {{ background: {FIELD_FOCUS}; border-color: {ACCENT_TEXT}; }}
+QLineEdit:disabled {{ background: {SUBTLE}; color: {FAINT}; }}
+QLineEdit[invalid="true"] {{ border-color: {ERROR_BORDER}; }}
+
+QProgressBar {{ background: {TRACK}; border: none; border-radius: 2px; max-height: 4px; min-height: 4px; }}
+QProgressBar::chunk {{ background: {ACCENT}; border-radius: 2px; }}
+
+QScrollArea {{ background: transparent; border: none; }}
+QScrollBar:vertical {{ background: transparent; width: 12px; margin: 0; }}
+QScrollBar::handle:vertical {{ background: {SCROLL}; border-radius: 3px; min-height: 28px; margin: 3px; }}
+QScrollBar::handle:vertical:hover {{ background: {SCROLL_HOVER}; }}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: transparent; }}
+
+QToolTip {{ background: {MENU}; color: {TEXT}; border: 1px solid {MENU_BORDER}; border-radius: 8px; padding: 1px 3px; font-size: 12px; }}
+
+QDialog#GlassDialog {{ background: transparent; }}
+QDialog#Preferences {{ background: {PANEL}; }}
+#PageScroll, #Page {{ background: transparent; border: none; }}
+#Toast {{ background: {TOAST}; border: 1px solid {TOAST_BORDER}; border-radius: 10px; }}
+#Toast QLabel {{ font-size: 13px; }}
+"""
+
+
+# Video Stacker's own panels, labels, and compact controls.
+_APP = """
 QMainWindow, QDialog {{ background: {BG}; }}
-QDialog#Preferences {{ background: {MENU}; }}
 
 #Glass {{
-    background: {GLASS}; border: 1px solid {GLASS_EDGE}; border-top-color: {GLASS_EDGE_TOP}; border-radius: 14px;
+    background: {GLASS}; border: 1px solid {GLASS_EDGE}; border-top-color: {GLASS_EDGE_TOP}; border-radius: 12px;
 }}
 #Glass[drop="true"] {{ border-color: {ACCENT_TEXT}; background: {ACCENT_SOFT}; }}
 #Stage {{ background: {STAGE}; border-radius: 10px; }}
 #TitleBar, #StatusBar, #Body {{ background: transparent; }}
 #PanelScroll, #PanelScroll > QWidget, #PanelContent {{ background: transparent; border: none; }}
 
-QLabel {{ background: transparent; }}
 QLabel[role="section"] {{ color: {MUTED}; font-size: 8.5pt; font-weight: 700; }}
 QLabel[role="caption"] {{ color: {FAINT}; font-size: 8.5pt; }}
 QLabel[role="caption"][tone="error"] {{ color: {DANGER}; }}
 QLabel[role="muted"] {{ color: {MUTED}; font-size: 9pt; }}
 QLabel[role="name"] {{ font-size: 10.5pt; font-weight: 600; }}
-QLabel[role="title"] {{ font-size: 9.5pt; font-weight: 600; }}
-QLabel[role="headline"] {{ font-size: 14pt; font-weight: 600; }}
-QLabel[role="body"] {{ color: {MUTED}; font-size: 10pt; }}
+QLabel[role="windowTitle"] {{ font-size: 9.5pt; font-weight: 600; }}
 QLabel[role="value"] {{ color: {ACCENT_TEXT}; font-size: 9pt; font-weight: 600; }}
 QLabel[role="chip"] {{
     background: {CONTROL}; border: 1px solid {HAIRLINE}; border-radius: 7px; padding: 3px 6px; font-size: 8.5pt;
@@ -249,83 +375,22 @@ QLabel[role="chip"] {{
 QLabel[role="slot"] {{
     background: {ACCENT}; color: {ON_ACCENT}; border-radius: 6px; padding: 1px 7px; font-size: 8.5pt; font-weight: 700;
 }}
-QLabel[role="hint"] {{ color: {MUTED}; font-size: 10pt; }}
 QLabel[role="percent"] {{ color: {ACCENT_TEXT}; font-size: 9pt; font-weight: 700; }}
 QLabel[role="status"] {{ color: {MUTED}; font-size: 9pt; }}
 QLabel[role="status"][tone="error"] {{ color: {DANGER}; }}
 QLabel[role="credit"] {{ color: {FAINT}; font-size: 8.5pt; }}
 QLabel[role="credit"] a {{ color: {ACCENT_TEXT}; }}
 
-QPushButton {{
-    background: {CONTROL}; border: 1px solid {CONTROL_BORDER}; border-radius: 8px;
-    padding: 6px 13px; font-size: 9.5pt; font-weight: 500; min-height: 20px;
-}}
-QPushButton:hover {{ background: {CONTROL_HOVER}; }}
-QPushButton:pressed {{ background: {CONTROL_PRESSED}; }}
-QPushButton:disabled {{ color: {FAINT}; background: transparent; border-color: {HAIRLINE}; }}
-QPushButton:focus {{ border-color: {ACCENT_TEXT}; }}
-
-QPushButton[kind="primary"] {{
-    background: {ACCENT}; border: 1px solid {ACCENT}; color: {ON_ACCENT};
-    font-size: 10.5pt; font-weight: 600; padding: 9px 18px; border-radius: 9px;
-}}
-QPushButton[kind="primary"]:hover {{ border-color: {ON_ACCENT}; }}
-QPushButton[kind="primary"]:pressed {{ border-color: {OUTLINE}; }}
-QPushButton[kind="primary"]:disabled {{ background: {CONTROL}; border-color: {HAIRLINE}; color: {FAINT}; }}
-QPushButton[kind="primary"]:focus {{ border-color: {ON_ACCENT}; }}
-
-QPushButton[kind="ghost"] {{ background: transparent; border-color: transparent; color: {MUTED}; padding: 5px 9px; }}
-QPushButton[kind="ghost"]:hover {{ background: {CONTROL_HOVER}; color: {TEXT}; }}
-QPushButton[kind="ghost"]:pressed {{ background: {CONTROL_PRESSED}; }}
-QPushButton[kind="ghost"]:disabled {{ background: transparent; color: {FAINT}; }}
-QPushButton[kind="ghost"]:focus {{ border-color: {ACCENT_TEXT}; }}
-
-QPushButton[kind="link"] {{ background: transparent; border: none; color: {ACCENT_TEXT}; font-weight: 600; padding: 2px 4px; min-height: 16px; }}
+QPushButton[kind="link"] {{ background: transparent; color: {ACCENT_TEXT}; font-size: 9.5pt; font-weight: 600; padding: 2px 4px; min-height: 16px; }}
 QPushButton[kind="link"]:hover {{ color: {TEXT}; }}
-QPushButton[kind="link"]:focus {{ border: 1px solid {ACCENT_TEXT}; border-radius: 4px; }}
+QPushButton[kind="link"]:disabled {{ color: {FAINT}; }}
 
 QPushButton[kind="caption"] {{ background: transparent; border: none; border-radius: 0; padding: 0; min-width: 46px; min-height: 40px; }}
-QPushButton[kind="caption"]:hover, QPushButton[kind="caption"][hover="true"] {{ background: {CONTROL_HOVER}; }}
-QPushButton[kind="caption"]:pressed, QPushButton[kind="caption"][hover="pressed"] {{ background: {SELECTED}; }}
+QPushButton[kind="caption"]:hover, QPushButton[kind="caption"][hover="true"] {{ background: {QUIET_HOVER}; }}
+QPushButton[kind="caption"]:pressed, QPushButton[kind="caption"][hover="pressed"] {{ background: {SEGMENT_ON}; }}
 QPushButton[kind="close"] {{ background: transparent; border: none; border-radius: 0; padding: 0; min-width: 46px; min-height: 40px; }}
 QPushButton[kind="close"]:hover {{ background: #C42B1C; }}
 QPushButton[kind="close"]:pressed {{ background: #A32A1E; }}
-
-#Segmented {{ background: {CONTROL}; border: 1px solid {HAIRLINE}; border-radius: 9px; }}
-QPushButton[kind="segment"] {{
-    background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 5px 6px;
-    font-size: 9pt; color: {MUTED}; min-height: 18px;
-}}
-QPushButton[kind="segment"]:hover {{ background: {CONTROL_HOVER}; color: {TEXT}; }}
-QPushButton[kind="segment"]:checked {{ background: {SELECTED}; border-color: {OUTLINE}; color: {TEXT}; font-weight: 600; }}
-QPushButton[kind="segment"]:focus {{ border-color: {ACCENT_TEXT}; }}
-QPushButton[kind="segment"]:disabled {{ color: {FAINT}; }}
-#Preferences QPushButton[kind="segment"]:checked {{ border-color: {ACCENT_TEXT}; }}
-
-QPushButton[kind="swatch"] {{ border-radius: 16px; text-align: left; padding: 5px 9px; }}
-QPushButton[kind="swatch"]:checked {{ border-color: {ACCENT_TEXT}; font-weight: 600; }}
-QPushButton[kind="swatch"]:focus {{ border: 2px solid {ACCENT_TEXT}; padding: 4px 8px; }}
-
-QLineEdit {{
-    background: {WELL}; border: 1px solid {WELL_BORDER}; border-radius: 8px; padding: 6px 9px;
-    font-size: 9.5pt; selection-background-color: {ACCENT}; selection-color: {ON_ACCENT};
-}}
-QLineEdit:hover {{ border-color: {OUTLINE}; }}
-QLineEdit:focus {{ border-color: {ACCENT_TEXT}; }}
-QLineEdit:disabled {{ color: {FAINT}; }}
-QLineEdit[invalid="true"] {{ border-color: {DANGER}; }}
-
-QProgressBar {{ background: {HAIRLINE}; border: none; border-radius: 3px; max-height: 6px; min-height: 6px; }}
-QProgressBar::chunk {{ background: {ACCENT}; border-radius: 3px; }}
-
-QScrollArea {{ background: transparent; border: none; }}
-QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
-QScrollBar::handle:vertical {{ background: {OUTLINE}; border-radius: 3px; min-height: 28px; }}
-QScrollBar::handle:vertical:hover {{ background: {FAINT}; }}
-QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
-QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: transparent; }}
-
-QToolTip {{ background: {MENU}; color: {TEXT}; border: 1px solid {MENU_BORDER}; padding: 4px 6px; }}
 
 QMenuBar {{ background: transparent; border: none; padding: 0; }}
 QMenuBar::item {{ background: transparent; padding: 5px 10px; border-radius: 6px; color: {TEXT}; }}
@@ -335,7 +400,4 @@ QMenu::item {{ padding: 6px 28px 6px 10px; border-radius: 5px; }}
 QMenu::item:selected {{ background: {ACCENT}; color: {ON_ACCENT}; }}
 QMenu::item:disabled {{ color: {FAINT}; }}
 QMenu::separator {{ height: 1px; margin: 4px 6px; background: {MENU_BORDER}; }}
-
-QMessageBox {{ background: {MENU}; }}
-QMessageBox QLabel {{ font-size: 10pt; }}
 """

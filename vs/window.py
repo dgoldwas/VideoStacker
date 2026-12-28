@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import subprocess
 import sys
@@ -34,7 +35,6 @@ from PySide6.QtGui import (
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QApplication,
-    QDialog,
     QFileDialog,
     QFrame,
     QGridLayout,
@@ -43,7 +43,6 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMenu,
     QMenuBar,
-    QMessageBox,
     QProgressBar,
     QPushButton,
     QScrollArea,
@@ -53,6 +52,8 @@ from PySide6.QtWidgets import (
 )
 
 from . import APP_VERSION, DISPLAY_NAME, core, frame, settings as settings_store, theme
+from .glass import GlassDialog, ToastStack, ask
+from .placement import WindowPlacement
 from .preferences import PreferencesDialog
 from .update_ui import UpdateController
 from .widgets import ElidedLabel, Segmented, button, glass, label, repolish, set_prop
@@ -212,7 +213,7 @@ class VideoCard(QFrame):
         self.role = label("", "caption")
         header.addWidget(self.role)
         header.addStretch(1)
-        self.remove_button = button("", "ghost", icon_name="close", color_role="MUTED", tooltip=f"Remove Video {slot.upper()}")
+        self.remove_button = button("", "icon", icon_name="close", color_role="MUTED", tooltip=f"Remove Video {slot.upper()}")
         self.remove_button.clicked.connect(lambda: self.remove.emit(self.slot))
         policy = self.remove_button.sizePolicy()
         policy.setRetainSizeWhenHidden(True)
@@ -368,6 +369,8 @@ class MainWindow(QMainWindow):
         self._cancel = threading.Event()
         self._last_output = ""
         self._chrome: frame.WindowChrome | None = None
+        self._look = (self.settings.theme_mode, self.settings.accent)  # What is on screen, which Preferences may be previewing.
+        self.preferences: PreferencesDialog | None = None
 
         self.setWindowTitle(DISPLAY_NAME)
         self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowMinMaxButtonsHint | Qt.WindowType.WindowSystemMenuHint)
@@ -384,12 +387,15 @@ class MainWindow(QMainWindow):
         self._job_cancelled.connect(self._on_cancelled)
         QApplication.styleHints().colorSchemeChanged.connect(self._system_appearance_changed, Qt.ConnectionType.QueuedConnection)
 
-        self.apply_theme()
-        if self.settings.geometry:
-            self.restoreGeometry(QByteArray.fromBase64(self.settings.geometry.encode()))
+        self.show_look(*self._look)
+        self.placement = self._remember_place(self, "main")
         self.updater = UpdateController(self, self.menu_update, automatic=getattr(sys, "frozen", False))
         self.updater.report_last_result()
         self._refresh()
+
+    @staticmethod
+    def _remember_place(widget: QWidget, name: str) -> WindowPlacement:
+        return WindowPlacement(widget, lambda: settings_store.load_placement(name), lambda place: settings_store.save_placement(name, place))
 
     # ---------------------------------------------------------------- building
 
@@ -409,7 +415,9 @@ class MainWindow(QMainWindow):
         columns.setContentsMargins(14, 4, 14, 0)
         columns.setSpacing(14)
 
-        cards = QHBoxLayout()
+        self.card_area = QWidget()
+        cards = QHBoxLayout(self.card_area)
+        cards.setContentsMargins(0, 0, 0, 0)
         cards.setSpacing(0)
         self.cards = {slot: VideoCard(slot) for slot in SLOTS}
         for card in self.cards.values():
@@ -418,7 +426,7 @@ class MainWindow(QMainWindow):
         swap_column = QVBoxLayout()
         swap_column.setContentsMargins(6, 0, 6, 0)
         swap_column.addStretch(1)
-        self.swap_button = button("", "ghost", icon_name="swap", color_role="MUTED", tooltip="Swap Video A and Video B (Ctrl+E)")
+        self.swap_button = button("", "icon", icon_name="swap", color_role="MUTED", tooltip="Swap Video A and Video B (Ctrl+E)")
         self.swap_button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.swap_button.clicked.connect(self.swap)
         swap_column.addWidget(self.swap_button)
@@ -426,7 +434,8 @@ class MainWindow(QMainWindow):
         cards.addWidget(self.cards["a"], 1)
         cards.addLayout(swap_column)
         cards.addWidget(self.cards["b"], 1)
-        columns.addLayout(cards, 1)
+        columns.addWidget(self.card_area, 1)
+        self.toasts = ToastStack(self.card_area)  # Clear of the output panel, where Create video is.
         columns.addWidget(self._build_output_panel())
         outer.addWidget(body, 1)
         outer.addWidget(self._build_status_bar())
@@ -445,7 +454,7 @@ class MainWindow(QMainWindow):
         self.menu_bar.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
         layout.addWidget(self.menu_bar, 0, Qt.AlignmentFlag.AlignVCenter)
         layout.addStretch(1)
-        self.title_name = label(DISPLAY_NAME, "title")
+        self.title_name = label(DISPLAY_NAME, "windowTitle")
         self.title_meta = label("", "caption")
         layout.addWidget(self.title_name)
         layout.addSpacing(8)
@@ -483,7 +492,7 @@ class MainWindow(QMainWindow):
         self.menu_remove_b = self._command(edit, "Remove Video B", lambda: self.remove_video("b"))
         self.menu_clear = self._command(edit, "C&lear both", self.clear)
         edit.addSeparator()
-        self._command(edit, "&Settings…", self.show_preferences, "Ctrl+,")
+        self._command(edit, "&Preferences…", self.show_preferences, "Ctrl+,")
 
         help_menu = bar.addMenu("&Help")
         self._command(help_menu, "&Keyboard shortcuts", self.show_shortcuts, "F1")
@@ -667,10 +676,17 @@ class MainWindow(QMainWindow):
 
     # ---------------------------------------------------------------- appearance
 
+    def show_look(self, mode: str, accent: str) -> None:
+        """Change the look on screen. Only Preferences' OK saves it."""
+        self._look = (mode, accent)
+        # Windows draws the Preferences title bar and the file pickers to match.
+        QApplication.styleHints().setColorScheme(getattr(Qt.ColorScheme, mode, Qt.ColorScheme.Unknown))
+        self.apply_theme()
+
     def apply_theme(self) -> None:
-        scheme = QApplication.styleHints().colorScheme()
-        dark = self.settings.theme_mode == "Dark" or (self.settings.theme_mode == "System" and scheme != Qt.ColorScheme.Light)
-        theme.apply(dark, self.settings.accent)
+        mode, accent = self._look
+        dark = mode == "Dark" or (mode == "System" and QApplication.styleHints().colorScheme() != Qt.ColorScheme.Light)
+        theme.apply(dark, accent)
         c = theme.colors
         self.app_icon.setPixmap(theme.icon_pixmap("stack", c.ACCENT_TEXT, 20, self.devicePixelRatioF(), 1.7))
         self.min_button.setIcon(_caption_icon("min", c.TEXT))
@@ -690,7 +706,7 @@ class MainWindow(QMainWindow):
         self.update()
 
     def _system_appearance_changed(self) -> None:
-        if self.settings.theme_mode == "System":
+        if self._look[0] == "System":
             self.apply_theme()
 
     def _update_max_icon(self) -> None:
@@ -702,29 +718,49 @@ class MainWindow(QMainWindow):
 
     def show_preferences(self) -> None:
         dialog = PreferencesDialog(self.settings.theme_mode, self.settings.accent, self)
-
-        def changed(mode: str, accent: str) -> None:
-            self.settings.theme_mode, self.settings.accent = mode, accent
-            self.apply_theme()
-            settings_store.save(self.settings)
-
-        dialog.changed.connect(changed)
+        dialog.previewed.connect(self.show_look)
+        # Signals rather than exec()'s result, so closing the app applies the answer before it saves.
+        dialog.accepted.connect(lambda: self._keep_look(*dialog.look()))
+        dialog.rejected.connect(lambda: self.show_look(self.settings.theme_mode, self.settings.accent))
+        self._remember_place(dialog, "preferences")
+        self.preferences = dialog
         try:
             dialog.exec()
         finally:
+            self.preferences = None
             dialog.deleteLater()
 
+    def _keep_look(self, mode: str, accent: str) -> None:
+        self.settings.theme_mode, self.settings.accent = mode, accent
+        self.show_look(mode, accent)
+        settings_store.save(self.settings)
+
+    def _settle_preferences(self) -> bool:
+        """Before the app closes, ask about unsaved Preferences changes. False means stay open."""
+        dialog = self.preferences
+        if dialog is None or not dialog.isVisible():
+            return True
+        if dialog.has_changes():
+            answer = ask(
+                dialog, "Save your Preferences changes?",
+                f"{DISPLAY_NAME} is about to close, and Preferences has changes you haven’t saved.",
+                ("Cancel", "Don’t save", "Save"),
+            )
+            if answer == "Save":
+                dialog.accept()
+                return True
+            if answer != "Don’t save":
+                return False
+        dialog.reject()
+        return True
+
     def show_shortcuts(self) -> None:
-        dialog = QDialog(self)
-        dialog.setObjectName("Preferences")
-        dialog.setWindowTitle("Keyboard shortcuts")
-        dialog.setMinimumWidth(390)
-        layout = QGridLayout(dialog)
-        layout.setContentsMargins(22, 20, 22, 20)
+        dialog = GlassDialog(self, "Keyboard shortcuts")
+        layout = QGridLayout()
+        dialog.body.addLayout(layout)
         layout.setVerticalSpacing(8)
         layout.setHorizontalSpacing(24)
         layout.setColumnStretch(0, 1)
-        layout.addWidget(label("Keyboard shortcuts", "headline"), 0, 0, 1, 2)
         shortcuts = (
             ("Open Video A", "Ctrl+1"),
             ("Open Video B", "Ctrl+2"),
@@ -732,27 +768,31 @@ class MainWindow(QMainWindow):
             ("Choose where to save", "Ctrl+S"),
             ("Create video, or cancel", "Ctrl+Enter"),
             ("Cancel", "Esc"),
-            ("Settings", "Ctrl+,"),
+            ("Preferences", "Ctrl+,"),
         )
-        for row, (name, keys) in enumerate(shortcuts, start=1):
-            layout.addWidget(label(name, "body"), row, 0)
+        for row, (name, keys) in enumerate(shortcuts):
+            layout.addWidget(label(name, "dialogBody"), row, 0)
             layout.addWidget(label(keys, "value"), row, 1, Qt.AlignmentFlag.AlignRight)
-        done = button("Done", "primary")
-        done.setDefault(True)
-        done.clicked.connect(dialog.accept)
-        layout.addWidget(done, len(shortcuts) + 1, 1, Qt.AlignmentFlag.AlignRight)
+        dialog.add_button("OK", "primary")
         try:
             dialog.exec()
         finally:
             dialog.deleteLater()
 
     def show_about(self) -> None:
-        QMessageBox.about(
-            self, f"About {DISPLAY_NAME}",
-            f"<b>{DISPLAY_NAME} {APP_VERSION}</b><p>Stack two videos one above the other, or play one after the other, "
-            f"as a single MP4.</p><p>By Warm Butter Design · <a href='{GITHUB_URL}'>GitHub</a></p>"
-            "<p>Uses FFmpeg, licensed under the GPL.</p>",
+        dialog = GlassDialog(self, f"{DISPLAY_NAME} {APP_VERSION}")
+        dialog.add_text(
+            "Stack two videos one above the other, or play one after the other, as a single MP4.\n\n"
+            "Uses FFmpeg, licensed under the GPL."
         )
+        credit = label(f'By Warm Butter Design · <a href="{GITHUB_URL}" style="color:{theme.colors.ACCENT_TEXT}">GitHub</a>', "dialogBody")
+        credit.setOpenExternalLinks(True)
+        dialog.body.addWidget(credit)
+        dialog.add_button("OK", "primary")
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
 
     def show_update(self, version: str | None) -> None:
         self.update_link.setVisible(version is not None)
@@ -1017,6 +1057,10 @@ class MainWindow(QMainWindow):
         if self.status.property("tone") == "error":
             set_prop(self.status, "tone", None)
 
+    def notify(self, text: str, warning: bool = False) -> None:
+        """Show news that is not about the video as a toast. A warning stays until dismissed."""
+        self.toasts.show(text, warning)
+
     def _say(self, text: str, tone: str | None = None) -> None:
         self.status.setText(text)
         self._set_status_tone(tone)
@@ -1102,8 +1146,9 @@ class MainWindow(QMainWindow):
                 self._job_cancelled.emit()
             except core.JobError as error:
                 self._job_failed.emit(str(error))
-            except Exception as error:  # Anything unexpected still ends the job cleanly.
-                self._job_failed.emit(str(error) or type(error).__name__)
+            except Exception:  # Anything unexpected still ends the job cleanly.
+                logging.getLogger(__name__).exception("Making the video failed")
+                self._job_failed.emit("Something unexpected went wrong.")
             else:
                 self._job_done.emit(output)
 
@@ -1252,13 +1297,15 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if self.is_running:
-            answer = QMessageBox.question(self, DISPLAY_NAME, "A video is still being made. Stop it and close?")
-            if answer != QMessageBox.StandardButton.Yes:
+            answer = ask(self.preferences or self, "Stop and close?", "A video is still being made. Stop it and close?", ("No", "Yes"))
+            if answer != "Yes":
                 event.ignore()
                 self.updater.show_state()
                 return
-            self._cancel.set()
-        self.settings.geometry = bytes(self.saveGeometry().toBase64()).decode()
+        if not self._settle_preferences():
+            event.ignore()
+            return
+        self._cancel.set()
         settings_store.save(self.settings)
         self.updater.shutdown()
         self.updater.launch_pending()
