@@ -43,7 +43,7 @@ def wait(condition, seconds=60):
 def test_starts_empty_and_waits_for_two_videos(window):
     assert not window.create_button.isEnabled()
     assert window.status.text() == "Choose two videos to begin."
-    assert window.menu_update.text() == "Check for updates"
+    assert window.menu_update.text() == "Check for Updates…"
 
 
 def test_themes_switch_live(window):

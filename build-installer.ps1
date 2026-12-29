@@ -43,7 +43,7 @@ if ($Release) {
   $notes = @"
 Video Stacker $version. See [CHANGELOG.md](https://github.com/dgoldwas/VideoStacker/blob/$commit/CHANGELOG.md).
 
-- **VideoStacker-$version-Setup.exe**: installs into Program Files\WarmButter\VideoStacker and updates itself. Installed copies offer this release from Help > Check for updates.
+- **VideoStacker-$version-Setup.exe**: installs into Program Files\WarmButter\VideoStacker and updates itself. Installed copies offer this release from Help > Check for Updates.
 - **VideoStacker-$version-portable.zip**: portable folder, nothing to install.
 "@
   # Tag the commit that was built, not whatever the default branch points at.

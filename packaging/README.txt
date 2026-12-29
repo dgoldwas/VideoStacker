@@ -8,7 +8,7 @@ live there.
 
 Your settings are saved in settings.json in this folder, so they travel with it.
 
-To update: unzip a newer version over this folder. Help > Check for updates tells you
+To update: unzip a newer version over this folder. Help > Check for Updates tells you
 when there is one. To have updates install themselves, use
 VideoStacker-<version>-Setup.exe instead.
 To remove: delete this folder.

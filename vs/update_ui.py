@@ -83,7 +83,7 @@ class UpdateController(QObject):
 
     def show_state(self) -> None:
         """Bring the menu item and the status bar's link in step with what is going on."""
-        text, news, tip = "Check for updates", True, f"{DISPLAY_NAME} {APP_VERSION}: check for updates"
+        text, news, tip = "Check for Updates…", True, f"{DISPLAY_NAME} {APP_VERSION}: check for updates"
         if self.pending_setup is not None:
             text, tip = "Install update", f"{DISPLAY_NAME} {self.available.version} is downloaded. Click to install it."
         elif self._downloading is not None:
@@ -106,7 +106,7 @@ class UpdateController(QObject):
         if not result:
             return
         if result.lower().startswith("failed"):
-            self.window.notify(f"The last update didn't install. {updates.describe_failure(result)} Try Help → Check for updates.", warning=True)
+            self.window.notify(f"The last update didn't install. {updates.describe_failure(result)} Try Help → Check for Updates.", warning=True)
         elif result.lower().startswith("installed"):
             self.window.notify(f"Updated to {DISPLAY_NAME} {APP_VERSION}.")
 

@@ -10,6 +10,7 @@ if not os.path.isfile(os.path.join(TOOLS, "ffmpeg.exe")):
 datas = [
     (os.path.join(SPECPATH, "assets", "VideoStacker.ico"), "assets"),
     (os.path.join(SPECPATH, "THIRD-PARTY-NOTICES.txt"), "."),
+    (os.path.join(SPECPATH, "docs", "HELP.md"), "docs"),
     (TOOLS, "tools"),
 ]
 

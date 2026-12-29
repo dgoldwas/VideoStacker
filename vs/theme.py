@@ -351,6 +351,7 @@ QToolTip {{ background: {MENU}; color: {TEXT}; border: 1px solid {MENU_BORDER}; 
 QDialog#GlassDialog {{ background: transparent; }}
 QDialog#Preferences, QDialog#UpdateWindow {{ background: {PANEL}; }}
 #PageScroll, #Page {{ background: transparent; border: none; }}
+#HelpTopics, #HelpPage {{ background: transparent; border: none; }}
 #Toast {{ background: {TOAST}; border: 1px solid {TOAST_BORDER}; border-radius: 10px; }}
 #Toast QLabel {{ font-size: 13px; }}
 """

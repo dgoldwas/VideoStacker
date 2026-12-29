@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Help → Video Stacker Help** (F1) opens a searchable guide that works offline, with questions and answers and what to do when something goes wrong. F1 used to open the keyboard shortcuts, which are still in the Help menu.
+- The Help menu can also report a problem, show what's new, and open Video Stacker's GitHub page and the Warm Butter Design website.
+- About shows the copyright and both web addresses.
+
 ## v2026.12.28.3 — 2026-12-28
 
 - Checking for updates now answers in a window that is the same in every Warm Butter app: up to date, a new version with its release notes, or why the check failed. A slow check and a download can be watched and canceled there. Automatic checks stay quiet.

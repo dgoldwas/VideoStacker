@@ -21,9 +21,13 @@ To remove the installed copy, uninstall it from Settings > Apps. To remove a por
 
 ### Updates
 
-**Help → Check for updates** asks GitHub for the latest release and answers in a window: up to date, a new version, or why the check failed. Installed copies also check quietly at startup and every six hours; when one is out, the menu item changes to **Update to …** and a link appears in the status bar. Both open the same window. An installed copy downloads the new Setup.exe while you keep working and checks it against GitHub's SHA-256. It then asks before closing, installs after a Windows permission prompt, and opens again. If you choose Later, **Help → Install update** installs it when you are ready. A portable copy opens the release page.
+**Help → Check for Updates** asks GitHub for the latest release and answers in a window: up to date, a new version, or why the check failed. It also checks quietly at startup and every six hours; when one is out, the menu item changes to **Update to …** and a link appears in the status bar. Both open the same window. An installed copy downloads the new Setup.exe while you keep working and checks it against GitHub's SHA-256. It then asks before closing, installs after a Windows permission prompt, and opens again. If you choose Later, **Help → Install update** installs it when you are ready. A portable copy opens the release page.
 
 Because the app is not code-signed, Windows may warn about an unrecognized app the first time. Choose More info, then Run anyway.
+
+## Help
+
+Press F1 in the app for a searchable guide that works offline, or read [the same guide here](docs/HELP.md). To report a problem, choose **Help → Report a problem**.
 
 ## Highlights
 
@@ -32,7 +36,7 @@ Because the app is not code-signed, Windows may warn about an unrecognized app t
 - A live drawing of the finished video shows the layout and its final size and length before you start.
 - **Stack**: both videos are scaled to a similar size, centered, and separated by a black band. Choose whose audio to keep (A, B, or a mix of both) and whose length the result takes. A shorter video ends in black; a longer one is cut.
 - **Stitch**: choose Video A's frame size, Video B's, or a custom one. Each clip keeps its shape, with black bars where it doesn't fill the frame. Clips without audio get silence.
-- Swap A and B with one click. The save name follows Video A, such as `interview_stacked.mp4`, and never replaces an earlier result.
+- Swap A and B with one click. The save name follows Video A, such as `interview_stacked.mp4`, and never replaces an earlier result unless you choose that name yourself.
 - Live progress, cancel at any time, and a canceled or failed run leaves no partial file. Play the result or show it in its folder when it's done.
 - H.264 video and AAC audio in an MP4 that starts playing before it has fully downloaded.
 - **Encoding → Faster** uses an NVIDIA graphics card when there is one: about 1.7 times as fast as **Best quality**, with files the same size. Without one it uses x264's quicker preset, and if the graphics card fails the video is made with x264 instead.
@@ -53,7 +57,7 @@ Because the app is not code-signed, Windows may warn about an unrecognized app t
 | Ctrl+Enter | Create the video, or cancel |
 | Esc | Cancel |
 | Ctrl+, | Preferences |
-| F1 | Keyboard shortcuts |
+| F1 | Help |
 
 ## Run from source
 

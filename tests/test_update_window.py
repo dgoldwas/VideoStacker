@@ -97,7 +97,7 @@ def test_up_to_date(window, source):  # noqa: F811
 
     said = use(window, window.menu_update.trigger, act)
     assert said == [(CHECK, "Video Stacker is up to date", f"You have Video Stacker {APP_VERSION}.", ["Release notes", "Close"])]
-    assert window.menu_update.text() == "Check for updates" and window.menu_update.isEnabled() and window.update_link.isHidden()
+    assert window.menu_update.text() == "Check for Updates…" and window.menu_update.isEnabled() and window.update_link.isHidden()
 
 
 def test_available_then_later(window, source):  # noqa: F811
@@ -137,7 +137,7 @@ def test_a_failed_check(window, source):  # noqa: F811
     source.found = updates.UpdateError("No connection to GitHub.")
     said = use(window, window.menu_update.trigger, press("Close"))
     assert said == [(CHECK, "Video Stacker couldn't check for updates", "No connection to GitHub. Check your internet connection, then try again.", ["Close"])]
-    assert window.menu_update.isEnabled() and window.menu_update.text() == "Check for updates"
+    assert window.menu_update.isEnabled() and window.menu_update.text() == "Check for Updates…"
 
 
 def test_download_asks_before_closing_and_later_never_installs(window, source):  # noqa: F811
@@ -252,7 +252,7 @@ def test_a_slow_check_shows_its_progress_and_then_the_result(window, source):  #
 def test_cancel_a_slow_check(window, source):  # noqa: F811
     source.answer.clear()
     use(window, window.menu_update.trigger, press("Cancel"))
-    assert window.menu_update.text() == "Check for updates" and window.menu_update.isEnabled()
+    assert window.menu_update.text() == "Check for Updates…" and window.menu_update.isEnabled()
     source.answer.set()
     wait(lambda: not window.updater._checking, 5)
     assert window.updater.dialog is None

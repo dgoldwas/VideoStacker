@@ -51,14 +51,13 @@ from PySide6.QtWidgets import (
 
 from . import APP_VERSION, DISPLAY_NAME, core, frame, settings as settings_store, theme
 from .glass import GlassDialog, ToastStack, ask
+from .help_window import CHANGELOG_URL, FAQ, GITHUB_URL, WARM_BUTTER_URL, HelpWindow, open_web, report_problem
 from .placement import WindowPlacement
 from .preferences import PreferencesDialog
 from .topbar import TopBar
 from .update_ui import UpdateController
 from .widgets import ElidedLabel, Segmented, button, glass, label, repolish, set_prop
 
-GITHUB_URL = "https://github.com/dgoldwas/VideoStacker"
-WARM_BUTTER_URL = "https://warmbutter.com"
 SLOTS = ("a", "b")
 FRAME_HINT = "Each clip keeps its shape, with black bars where it doesn’t fill the frame."
 
@@ -372,6 +371,7 @@ class MainWindow(QMainWindow):
         self._chrome: frame.WindowChrome | None = None
         self._look = (self.settings.theme_mode, self.settings.accent)  # What is on screen, which Preferences may be previewing.
         self.preferences: PreferencesDialog | None = None
+        self.help_window: HelpWindow | None = None
 
         self.setWindowTitle(DISPLAY_NAME)
         self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowMinMaxButtonsHint | Qt.WindowType.WindowSystemMenuHint)
@@ -467,9 +467,16 @@ class MainWindow(QMainWindow):
         self._command(edit, "&Preferences…", self.show_preferences, "Ctrl+,")
 
         help_menu = bar.addMenu("&Help")
-        self._command(help_menu, "&Keyboard shortcuts", self.show_shortcuts, "F1")
+        self._command(help_menu, f"{DISPLAY_NAME} &Help", lambda: self.show_help(), "F1")
+        self._command(help_menu, "&Frequently asked questions", lambda: self.show_help(FAQ))
+        self._command(help_menu, "&Keyboard shortcuts", self.show_shortcuts)
         help_menu.addSeparator()
-        self.menu_update = help_menu.addAction("Check for updates")
+        self._command(help_menu, "&Report a problem…", lambda: report_problem(self))
+        self._command(help_menu, "&What's new", lambda: open_web(self, CHANGELOG_URL))
+        self._command(help_menu, f"{DISPLAY_NAME} on &GitHub", lambda: open_web(self, GITHUB_URL))
+        self._command(help_menu, "Warm Butter &Design website", lambda: open_web(self, WARM_BUTTER_URL))
+        help_menu.addSeparator()
+        self.menu_update = help_menu.addAction("Check for Updates…")
         self._command(help_menu, f"&About {DISPLAY_NAME}", self.show_about)
         self.addActions([action for menu in (file, edit, help_menu) for action in menu.actions()])
         return bar
@@ -673,6 +680,8 @@ class MainWindow(QMainWindow):
         if self._chrome is not None:
             self._chrome.recolor(c.DARK, c.WINDOW_BORDER)
         self._set_status_tone(self.status.property("tone"))
+        if self.help_window is not None:
+            self.help_window.refresh()
         self.update()
 
     def _system_appearance_changed(self) -> None:
@@ -717,6 +726,23 @@ class MainWindow(QMainWindow):
         dialog.reject()
         return True
 
+    def show_help(self, anchor: str = "") -> None:
+        """Open Help, or bring it forward, at the topic with this heading if one is given."""
+        if self.help_window is None:
+            self.help_window = HelpWindow(self)
+            self.help_window.finished.connect(self._forget_help)
+            self._remember_place(self.help_window, "help")
+            self.help_window.show()
+        else:
+            self.help_window.raise_()
+            self.help_window.activateWindow()
+        if anchor:
+            self.help_window.show_topic(anchor)
+
+    def _forget_help(self) -> None:
+        self.help_window.deleteLater()
+        self.help_window = None
+
     def show_shortcuts(self) -> None:
         dialog = GlassDialog(self, "Keyboard shortcuts")
         layout = QGridLayout()
@@ -732,6 +758,8 @@ class MainWindow(QMainWindow):
             ("Create video, or cancel", "Ctrl+Enter"),
             ("Cancel", "Esc"),
             ("Preferences", "Ctrl+,"),
+            ("Help", "F1"),
+            ("Exit", "Alt+F4"),
         )
         for row, (name, keys) in enumerate(shortcuts):
             layout.addWidget(label(name, "dialogBody"), row, 0)
@@ -745,12 +773,14 @@ class MainWindow(QMainWindow):
     def show_about(self) -> None:
         dialog = GlassDialog(self, f"{DISPLAY_NAME} {APP_VERSION}")
         dialog.add_text(
+            "Warm Butter Design\n\n"
             "Stack two videos one above the other, or play one after the other, as a single MP4.\n\n"
-            "Uses FFmpeg, licensed under the GPL."
+            "Copyright © 2026 Warm Butter Design. Uses FFmpeg, licensed under the GPL."
         )
-        credit = label(f'By Warm Butter Design · <a href="{GITHUB_URL}" style="color:{theme.colors.ACCENT_TEXT}">GitHub</a>', "dialogBody")
-        credit.setOpenExternalLinks(True)
-        dialog.body.addWidget(credit)
+        for url in (WARM_BUTTER_URL, GITHUB_URL):
+            link = label(f'<a href="{url}" style="color:{theme.colors.ACCENT_TEXT}">{url}</a>', "dialogBody")
+            link.linkActivated.connect(lambda address: open_web(dialog, address))
+            dialog.body.addWidget(link)
         dialog.add_button("OK", "primary")
         try:
             dialog.exec()
@@ -1274,6 +1304,8 @@ class MainWindow(QMainWindow):
         if self._job is not None:
             self._job.join(5)  # The app must not exit before FFmpeg has stopped and its partial file is gone.
         settings_store.save(self.settings)
+        if self.help_window is not None:
+            self.help_window.close()
         self.updater.shutdown()
         self.updater.launch_pending()
         super().closeEvent(event)
