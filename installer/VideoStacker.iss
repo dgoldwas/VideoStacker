@@ -24,7 +24,7 @@ AppUpdatesURL=https://github.com/dgoldwas/VideoStacker/releases
 DefaultDirName={autopf}\WarmButter\VideoStacker
 UsePreviousAppDir=no
 DisableDirPage=yes
-DefaultGroupName=Video Stacker
+DefaultGroupName=WarmButter
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
@@ -44,6 +44,8 @@ RestartApplications=no
 [InstallDelete]
 ; Replace the whole runtime on update rather than mixing files from two builds.
 Type: filesandordirs; Name: "{app}\_internal"
+; Earlier versions put the Start menu shortcut at the top level; it now lives in the WarmButter folder.
+Type: files; Name: "{autoprograms}\Video Stacker.lnk"
 
 [Files]
 ; The portable notes, any settings from testing the folder build, and the portable copy's own FFmpeg stay out.
@@ -60,9 +62,11 @@ Root: HKLM64; Subkey: "{#SharedFfmpegKey}"; ValueType: dword; ValueName: "VideoS
 Type: dirifempty; Name: "{autopf}\WarmButter\_Common\FFmpeg\{#FfmpegBuild}"
 Type: dirifempty; Name: "{autopf}\WarmButter\_Common\FFmpeg"
 Type: dirifempty; Name: "{autopf}\WarmButter\_Common"
+; Shared with other Warm Butter apps, so it goes only once the last one is uninstalled.
+Type: dirifempty; Name: "{group}"
 
 [Icons]
-Name: "{autoprograms}\Video Stacker"; Filename: "{app}\VideoStacker.exe"
+Name: "{group}\Video Stacker"; Filename: "{app}\VideoStacker.exe"
 Name: "{autodesktop}\Video Stacker"; Filename: "{app}\VideoStacker.exe"; Tasks: desktopicon
 
 [Tasks]
