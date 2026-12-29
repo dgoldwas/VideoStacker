@@ -400,12 +400,19 @@ class MainWindow(QMainWindow):
 
         self.show_look(*self._look)
         self.placement = self._remember_place(self, "main")
+        if self.settings._read_failed:
+            self.notify(
+                "VideoStacker couldn't read your settings, so it's using the standard settings. "
+                "Changes to settings and window positions won't be saved until you restart VideoStacker.",
+                warning=True,
+            )
         self.updater = UpdateController(self, self.menu_update, automatic=getattr(sys, "frozen", False))
         self.updater.report_last_result()
         self._refresh()
 
-    @staticmethod
-    def _remember_place(widget: QWidget, name: str) -> WindowPlacement:
+    def _remember_place(self, widget: QWidget, name: str) -> WindowPlacement:
+        if self.settings._read_failed:
+            return WindowPlacement(widget, lambda: None, lambda place: None)
         return WindowPlacement(widget, lambda: settings_store.load_placement(name), lambda place: settings_store.save_placement(name, place))
 
     # ---------------------------------------------------------------- building

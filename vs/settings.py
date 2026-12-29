@@ -75,14 +75,14 @@ def parse(raw: object) -> Settings:
 _writer = threading.Lock()
 
 
-def _retry(action):
-    for attempt in range(10):
+def _retry(action, waits=(0.02,) * 9):
+    for wait in (*waits, None):
         try:
             return action()
         except OSError:
-            if attempt == 9:
+            if wait is None:
                 raise
-            time.sleep(0.02)
+            time.sleep(wait)
 
 
 def _read_raw(path: Path) -> dict[str, object]:
@@ -127,7 +127,7 @@ def _merge(path: Path, changes: dict[str, object]) -> None:
 
 def load(path: Path | None = None) -> Settings:
     try:
-        return parse(_retry(lambda: _read_raw(path or settings_path())))
+        return parse(_retry(lambda: _read_raw(path or settings_path()), waits=(0.1,) * 20))
     except OSError:
         fallback = Settings()
         fallback._read_failed = True

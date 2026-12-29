@@ -90,10 +90,34 @@ def test_hold_only_during_first_read(tmp_path, monkeypatch):
     assert settings.load_placement("help") == place
 
 
-def test_failed_startup_read_cannot_replace_settings(tmp_path):
+def test_failed_startup_read_cannot_replace_settings(tmp_path, monkeypatch):
     path = tmp_path / "settings.json"
     settings.save(settings.Settings(mode="stitch"), path)
+    from PySide6.QtWidgets import QApplication
+    import videostacker
+    from vs.window import MainWindow
+
+    app = QApplication.instance() or videostacker.create_application([])
+    monkeypatch.setattr(settings, "settings_path", lambda: path)
+    with Hold(path, 0, 0.45):
+        assert settings.load(path).mode == "stitch"
+    before = path.read_bytes()
+    notices = []
+    notify = MainWindow.notify
+
+    def record(self, text, warning=False):
+        notices.append((text, warning))
+        notify(self, text, warning)
+
+    monkeypatch.setattr(MainWindow, "notify", record)
     with Hold(path, 0):
-        fallback = settings.load(path)
-    settings.save(fallback, path)
-    assert settings.load(path).mode == "stitch"
+        win = MainWindow()
+    win.show()
+    win.hide()
+    win.show()
+    app.processEvents()
+    assert any(toast.warning and toast.isVisible() for toast in win.toasts.toasts)
+    win.close()
+    win.deleteLater()
+    assert len(notices) == 1 and notices[0][1] and "restart" in notices[0][0]
+    assert path.read_bytes() == before
