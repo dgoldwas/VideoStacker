@@ -5,6 +5,8 @@
 - **Help → Video Stacker Help** (F1) opens a searchable guide that works offline, with questions and answers and what to do when something goes wrong. F1 used to open the keyboard shortcuts, which are still in the Help menu.
 - The Help menu can also report a problem, show what's new, and open Video Stacker's GitHub page and the Warm Butter Design website.
 - About shows the copyright and both web addresses.
+- Creating a video now asks before it replaces an existing file, also when you chose the name yourself earlier. If the save window has just asked, you are not asked again.
+- An older video you are replacing stays as it was until the new one is completely finished. Canceling, closing Video Stacker, or a failure no longer loses it. If it is open in another program, the new video is saved beside it with a number added.
 
 ## v2026.12.28.3 — 2026-12-28
 

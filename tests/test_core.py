@@ -4,6 +4,7 @@ import json
 import shutil
 import subprocess
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -134,7 +135,7 @@ def test_cancel_and_failure_leave_no_file(tmp_path):
     assert not output.exists()
     with pytest.raises(core.JobError):
         core.run(["ffmpeg", "-y", "-i", str(tmp_path / "missing.mp4"), str(output)], 1, lambda _: None, threading.Event())
-    assert not output.exists()
+    assert not output.exists() and not partials(tmp_path)
 
 
 def test_encoders_and_fallback_order(monkeypatch):
@@ -162,18 +163,76 @@ def test_installed_copies_use_the_shared_ffmpeg(monkeypatch, tmp_path):
 def test_ffmpeg_failures_are_told_in_plain_words(tmp_path):
     good = make_clip(tmp_path / "good.mp4", "320x240", 1, False)
     (tmp_path / "bad.mp4").write_bytes(b"not a video")
-    locked = tmp_path / "locked.mp4"
-    locked.write_bytes(b"")
-    locked.chmod(0o444)
     out = str(tmp_path / "out.mp4")
     cases = [
         ([str(tmp_path / "gone.mp4"), out], "moved or deleted"),
         ([str(tmp_path / "bad.mp4"), out], "damaged or incomplete"),
         ([good, str(tmp_path / "nowhere" / "out.mp4")], "folder to save into no longer exists"),
-        ([good, str(locked)], "allow saving there"),
     ]
     for (source, output), words in cases:
         with pytest.raises(core.JobError, match=words):
             core.run(["ffmpeg", "-y", "-loglevel", "error", "-i", source, output], 1, lambda _: None, threading.Event())
+    assert "allow saving there" in core.describe_failure("Error opening output out.mp4: Permission denied")
     assert core.describe_failure("x: No space left on device") == "The disk is full."
     assert core.describe_failure("Conversion failed!") == "The video tools stopped before it was finished."
+
+
+# ---------------------------------------------------------------- replacing an older video
+
+
+def partials(folder: Path) -> list[Path]:
+    return list(folder.glob("*.partial.mp4"))
+
+
+def fake_encode(monkeypatch, during=lambda: None):
+    """Stand in for FFmpeg: write a new video, and let the test act while it is being made."""
+
+    def encode(args, _total, _progress, _cancel):
+        Path(args[-1]).write_bytes(b"new")
+        during()
+
+    monkeypatch.setattr(core, "_encode", encode)
+
+
+def finish(output: Path, replace: bool) -> str:
+    return core.run(["ffmpeg", str(output)], 1, lambda _: None, threading.Event(), replace)
+
+
+def test_an_older_video_is_replaced_only_at_the_end(tmp_path, monkeypatch):
+    output = tmp_path / "out.mp4"
+    output.write_bytes(b"old")
+    seen = []
+    fake_encode(monkeypatch, lambda: seen.append((output.read_bytes(), len(partials(tmp_path)))))
+    assert finish(output, True) == str(output)
+    assert seen == [(b"old", 1)] and output.read_bytes() == b"new" and not partials(tmp_path)
+
+
+@pytest.mark.parametrize("error", [core.JobError, core.Cancelled, RuntimeError])
+def test_a_run_that_stops_leaves_the_older_video(tmp_path, monkeypatch, error):
+    output = tmp_path / "out.mp4"
+    output.write_bytes(b"old")
+
+    def stop():
+        raise error()
+
+    fake_encode(monkeypatch, stop)
+    with pytest.raises(error):
+        finish(output, True)
+    assert output.read_bytes() == b"old" and [item.name for item in tmp_path.iterdir()] == ["out.mp4"]
+
+
+def test_a_file_that_appears_meanwhile_is_not_replaced(tmp_path, monkeypatch):
+    output = tmp_path / "out.mp4"
+    fake_encode(monkeypatch, lambda: output.write_bytes(b"someone else's"))
+    assert finish(output, False) == str(tmp_path / "out (2).mp4")
+    assert output.read_bytes() == b"someone else's" and (tmp_path / "out (2).mp4").read_bytes() == b"new" and not partials(tmp_path)
+
+
+@pytest.mark.skipif(core.sys.platform != "win32", reason="Windows locks open files")
+def test_an_older_video_that_is_open_is_kept_and_the_new_one_too(tmp_path, monkeypatch):
+    output = tmp_path / "out.mp4"
+    output.write_bytes(b"old")
+    fake_encode(monkeypatch)
+    with output.open("rb"):
+        assert finish(output, True) == str(tmp_path / "out (2).mp4")
+    assert output.read_bytes() == b"old" and (tmp_path / "out (2).mp4").read_bytes() == b"new" and not partials(tmp_path)

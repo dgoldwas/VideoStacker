@@ -160,9 +160,11 @@ If the graphics card can't do it, Video Stacker makes the video without it. You 
 
 **Save as** shows where the new video will go. At first that is beside Video A, with a name such as interview_stacked.mp4 or interview_stitched.mp4. If the name is taken, a number is added, so earlier results are kept.
 
-To choose the name and folder yourself, choose **Change** there, or **File → Save as**. Your choice then stays until you choose another, use **Clear both**, or close the app. Creating another video with the same name replaces the earlier one without asking.
+To choose the name and folder yourself, choose **Change** there, or **File → Save as**. Your choice then stays until you choose another, use **Clear both**, or close the app. If there is already a file with that name, Video Stacker asks before replacing it. If the file window has just asked you about it, you are not asked again.
 
-Choose **Create video** to start. The button becomes **Cancel**, and the progress is shown above it. Canceling leaves no unfinished file behind. If you were replacing an older video of the same name, that one is gone too.
+Choose **Create video** to start. The button becomes **Cancel**, and the progress is shown above it. Canceling leaves no unfinished file behind.
+
+While a video is being made, it is in a temporary file in the same folder, with a name that starts with VideoStacker and ends in .partial.mp4. It gets its real name when it is finished. An older video you are replacing stays as it was until then, also if you cancel or something goes wrong. If the older video can't be replaced, for example because it is open in another program, the new one is saved beside it with a number added.
 
 When it is done, **Play** opens the new video in your usual player, and **Show in folder** shows the file.
 
@@ -203,8 +205,8 @@ What changed in each version is under **Help → What's new**.
 | Correct the custom size to continue | Type whole numbers from 2 to 8192 for the width and height. |
 | Save the new video under a different name from its sources | The save name is the same as one of your videos. Choose **Change** and pick another. |
 | The folder to save into no longer exists | It was moved, renamed, or deleted, or its drive was unplugged. Choose **Change** and pick another folder. |
-| The disk is full | Free some space, or save to another drive. |
-| Windows didn't allow saving there | Close the file if it is open in another program, or save to another folder. |
+| The disk is full | Free some space, or save to another drive. When you replace a video, there must be room for both until the new one is finished. |
+| Windows didn't allow saving there | The folder may be protected. Choose **Change** and save to another folder. |
 | One of the videos was moved or deleted | Put it back, or choose it again. |
 | One of the videos is damaged or incomplete | Copy or download it again, then choose it again. |
 | FFmpeg is missing, or FFprobe is missing | Part of Video Stacker is gone. Install it again, or unzip the portable copy again. |

@@ -75,6 +75,15 @@ class Clip:
     error: str = ""
 
 
+def file_mark(path: str) -> tuple[str, int, int] | None:
+    """Tells one file from another, or from itself after a change. None when there is no file."""
+    try:
+        facts = os.stat(path)
+    except OSError:
+        return None
+    return os.path.normcase(os.path.abspath(path)), facts.st_mtime_ns, facts.st_size
+
+
 # ---------------------------------------------------------------- painting helpers
 
 
@@ -364,6 +373,7 @@ class MainWindow(QMainWindow):
         self._tokens = {"a": 0, "b": 0}
         self.output_path = ""
         self.output_custom = False
+        self._replace_ok: tuple[str, int, int] | None = None  # The file the save dialog has just asked about.
         self.is_running = False
         self._cancel = threading.Event()
         self._job: threading.Thread | None = None
@@ -939,8 +949,9 @@ class MainWindow(QMainWindow):
         start = self.output_path or str(Path(self._start_folder()) / "stacked.mp4")
         path, _ = QFileDialog.getSaveFileName(self, "Save the new video as", start, "MP4 video (*.mp4)")
         if path:
+            self._replace_ok = file_mark(path)
             if Path(path).suffix.lower() != ".mp4":
-                path += ".mp4"
+                path += ".mp4"  # Another file than the dialog asked about, so file_mark won't match.
             self.output_path = str(Path(path))
             self.output_custom = True
             self._refresh()
@@ -1090,6 +1101,8 @@ class MainWindow(QMainWindow):
             return
         a_clip, b_clip = self.clips["a"], self.clips["b"]
         a, b = a_clip.info, b_clip.info
+        if not self.output_custom:  # Something may have taken the name since it was chosen.
+            self.output_path = core.default_output(a_clip.path, self.mode.value())
         output = self.output_path
         if self.mode.value() == "stitch":
             stitch = core.StitchOptions(self.resolution.value(), self.width_edit.text(), self.height_edit.text())
@@ -1112,6 +1125,18 @@ class MainWindow(QMainWindow):
         except core.JobError as error:
             self._say(str(error), "error")
             return
+        mark = file_mark(output)
+        if mark is not None and mark != self._replace_ok:
+            answer = ask(
+                self, "Replace the existing video?",
+                f"{Path(output).name} already exists in this folder:\n{Path(output).parent}\n\nIt stays as it is until the new video is finished.",
+                ("Cancel", "Replace"), danger=True,
+            )
+            if answer != "Replace":
+                self._refresh()
+                return
+        self._replace_ok = None  # One yes is for one video.
+        self._wanted = output
         self.is_running = True
         self._cancel.clear()
         self._action = action
@@ -1128,12 +1153,13 @@ class MainWindow(QMainWindow):
         speed = self.speed.value()
 
         def work() -> None:
+            saved = output
             try:
                 encoders = core.encoders_for(speed)
                 for index, encoder in enumerate(encoders):
                     args, total = command(encoder)
                     try:
-                        core.run(args, total, self._job_progress.emit, cancel)
+                        saved = core.run(args, total, self._job_progress.emit, cancel, replace=mark is not None)
                         break
                     except core.JobError:
                         # A GPU encode can fail on an old driver or a busy card; x264 always works.
@@ -1147,7 +1173,7 @@ class MainWindow(QMainWindow):
                 logging.getLogger(__name__).exception("Making the video failed")
                 self._job_failed.emit("Something unexpected went wrong.")
             else:
-                self._job_done.emit(output)
+                self._job_done.emit(saved)
 
         self._job = threading.Thread(target=work, name="ffmpeg", daemon=True)
         self._job.start()
@@ -1172,7 +1198,8 @@ class MainWindow(QMainWindow):
         self._last_output = output
         self.result_row.show()
         self._refresh()
-        self._say(f"Saved {Path(output).name}", "done")
+        kept = "" if output == self._wanted else f", because {Path(self._wanted).name} couldn’t be replaced"
+        self._say(f"Saved {Path(output).name}{kept}", "done")
         if not self.output_custom and self.clips["a"]:
             # The next run gets a fresh name rather than replacing this one.
             self.output_path = core.default_output(self.clips["a"].path, self.mode.value())

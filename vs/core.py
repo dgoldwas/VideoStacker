@@ -8,6 +8,8 @@ import os
 import subprocess
 import sys
 import threading
+import time
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
@@ -336,7 +338,7 @@ def describe_failure(details: str) -> str:
         return "The disk is full."
     if "permission denied" in text:
         if saving:
-            return "Windows didn’t allow saving there. The file may be open in another program, or the folder may be protected."
+            return "Windows didn’t allow saving there. The folder may be protected."
         return "Windows didn’t allow one of the videos to be read."
     if "no such file or directory" in text:
         return "The folder to save into no longer exists." if saving else "One of the videos was moved or deleted."
@@ -345,10 +347,24 @@ def describe_failure(details: str) -> str:
     return "The video tools stopped before it was finished."
 
 
-def run(args: list[str], total: float, progress: Callable[[float], None], cancel: threading.Event) -> None:
-    """Run FFmpeg, reporting progress from 0 to 1. A failed or canceled run leaves no output file behind."""
+def run(args: list[str], total: float, progress: Callable[[float], None], cancel: threading.Event, replace: bool = False) -> str:
+    """Run FFmpeg, reporting progress from 0 to 1, and return where the video was saved.
+
+    It is made in a temporary file in the same folder, which takes the name in `args` only once it is complete.
+    A failed or canceled run deletes that file and leaves any older video alone. An older video of that name is
+    replaced only with `replace`, and only if Windows allows it. Otherwise the new one gets a free name.
+    """
     output = args[-1]
-    command = args[:-1] + ["-progress", "pipe:1", "-nostats", output]
+    partial = str(Path(output).with_name(f"VideoStacker-{uuid.uuid4().hex[:12]}.partial.mp4"))
+    try:
+        _encode([*args[:-1], partial], total, progress, cancel)
+        return _keep(partial, output, replace)
+    finally:
+        _remove(partial)
+
+
+def _encode(args: list[str], total: float, progress: Callable[[float], None], cancel: threading.Event) -> None:
+    command = args[:-1] + ["-progress", "pipe:1", "-nostats", args[-1]]
     try:
         process = subprocess.Popen(
             command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
@@ -377,30 +393,65 @@ def run(args: list[str], total: float, progress: Callable[[float], None], cancel
     finally:
         if process.poll() is None:
             process.kill()
+            process.wait()
     if cancel.is_set():
-        _remove(output)
         raise Cancelled()
     if code != 0:
-        _remove(output)
         details = "".join(errors).strip()
         logging.getLogger(__name__).warning("FFmpeg stopped with code %s: %s", code, details)
         raise JobError(describe_failure(details))
 
 
+def _patiently(act: Callable[[], None]) -> None:
+    """Try for a second: a virus scanner may briefly hold a new file."""
+    for _ in range(10):
+        try:
+            return act()
+        except PermissionError:
+            time.sleep(0.1)
+    act()
+
+
+def _keep(partial: str, output: str, replace: bool) -> str:
+    """Give the finished video its name, and return it."""
+    if replace:
+        try:
+            _patiently(lambda: os.replace(partial, output))
+            return output
+        except PermissionError:
+            pass  # The older video is open in another program, or read-only.
+        except OSError as exc:
+            raise JobError("The finished video couldn’t be saved there.") from exc
+    while True:
+        target = free_name(output)
+        try:
+            _patiently(lambda: os.rename(partial, target))  # Unlike os.replace, never over another file.
+            return target
+        except FileExistsError:
+            continue
+        except OSError as exc:
+            raise JobError("The finished video couldn’t be saved there.") from exc
+
+
 def _remove(path: str) -> None:
     try:
-        os.remove(path)
+        _patiently(lambda: Path(path).unlink(missing_ok=True))
     except OSError:
         pass
+
+
+def free_name(path: str) -> str:
+    """`path` itself, or with the first number that is free, such as clip (2).mp4."""
+    wanted = candidate = Path(path)
+    number = 2
+    while candidate.exists():
+        candidate = wanted.with_name(f"{wanted.stem} ({number}){wanted.suffix}")
+        number += 1
+    return str(candidate)
 
 
 def default_output(a_path: str, mode: str) -> str:
     """A free name beside Video A, such as clip_stacked.mp4 or clip_stacked (2).mp4."""
     source = Path(a_path)
     stem = f"{source.stem}_{'stacked' if mode == 'stack' else 'stitched'}"
-    candidate = source.with_name(f"{stem}.mp4")
-    number = 2
-    while candidate.exists():
-        candidate = source.with_name(f"{stem} ({number}).mp4")
-        number += 1
-    return str(candidate)
+    return free_name(str(source.with_name(f"{stem}.mp4")))

@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QApplication, QPushButton
 
 from vs import glass, settings as settings_store, theme, updates
 from vs.preferences import PreferencesDialog
-from tests.test_core import HAS_FFMPEG, make_clip
+from tests.test_core import HAS_FFMPEG, make_clip, partials
 
 
 @pytest.fixture
@@ -258,10 +258,10 @@ def test_stopping_and_closing_leaves_no_partial_file(window, tmp_path, monkeypat
     wait(lambda: all(c and c.info for c in window.clips.values()))
     output = Path(window.output_path)
     window.start()
-    wait(output.exists)
+    wait(lambda: partials(tmp_path))
     monkeypatch.setattr("vs.window.ask", lambda *_a, **_k: "Stop and close")
     window.close()
-    assert not window._job.is_alive() and not output.exists()
+    assert not window._job.is_alive() and not output.exists() and not partials(tmp_path)
 
 
 def test_a_wrong_custom_size_is_explained_under_the_fields(window):

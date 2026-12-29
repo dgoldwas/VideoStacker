@@ -181,9 +181,11 @@ class GlassDialog(QDialog):
         widget.setFixedHeight(widget.heightForWidth(width))
 
     def add_text(self, text: str) -> None:
+        # A file path may break after each folder or underscore; Qt would otherwise cut it off.
+        safe = html.escape(text).replace("\\", "\\&#8203;").replace("_", "_&#8203;")
         paragraphs = "".join(
-            f'<p style="margin:{0 if index == 0 else 10}px 0 0 0; line-height:20px">{html.escape(part).replace(chr(10), "<br>")}</p>'
-            for index, part in enumerate(text.split("\n\n"))
+            f'<p style="margin:{0 if index == 0 else 10}px 0 0 0; line-height:20px">{part.replace(chr(10), "<br>")}</p>'
+            for index, part in enumerate(safe.split("\n\n"))
         )
         body = label(paragraphs, "dialogBody", wrap=True)
         body.setTextFormat(Qt.TextFormat.RichText)
