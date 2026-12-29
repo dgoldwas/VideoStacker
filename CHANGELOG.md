@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## v2026.12.28.2 — 2026-12-28
 
 - The top bar now matches Spreadshot and WBTunes: the icon, the app's name, and the names of the open videos are in one row with a gear for Preferences, and the menus are in a row below. The mode, size, and length that used to be in the title are still in the Output panel.
 - Right-clicking the top bar opens the window's system menu.
 - Menus reached with the keyboard have an accent ring.
+- The Start menu shortcut is now in the WarmButter folder, with the other Warm Butter apps. Updating moves it there. Uninstalling removes that folder once it is empty.
 
 ## v2026.12.28.1 — 2026-12-28
 
