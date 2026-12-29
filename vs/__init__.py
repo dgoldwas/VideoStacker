@@ -2,4 +2,4 @@
 
 APP_NAME = "VideoStacker"
 DISPLAY_NAME = "Video Stacker"
-APP_VERSION = "2026.12.28.3"
+APP_VERSION = "2026.12.29.1"

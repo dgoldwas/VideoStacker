@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v2026.12.29.1 — 2026-12-29
 
 - **Help → Video Stacker Help** (F1) opens a searchable guide that works offline, with questions and answers and what to do when something goes wrong. F1 used to open the keyboard shortcuts, which are still in the Help menu.
 - The Help menu can also report a problem, show what's new, and open Video Stacker's GitHub page and the Warm Butter Design website.
