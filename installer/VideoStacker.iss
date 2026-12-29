@@ -62,11 +62,12 @@ Root: HKLM64; Subkey: "{#SharedFfmpegKey}"; ValueType: dword; ValueName: "VideoS
 Type: dirifempty; Name: "{autopf}\WarmButter\_Common\FFmpeg\{#FfmpegBuild}"
 Type: dirifempty; Name: "{autopf}\WarmButter\_Common\FFmpeg"
 Type: dirifempty; Name: "{autopf}\WarmButter\_Common"
-; Shared with other Warm Butter apps, so it goes only once the last one is uninstalled.
-Type: dirifempty; Name: "{group}"
+; Shared with other Warm Butter apps. Setup only removes a folder it created itself, and another app may have created this one.
+Type: dirifempty; Name: "{autoprograms}\WarmButter"
 
 [Icons]
-Name: "{group}\Video Stacker"; Filename: "{app}\VideoStacker.exe"
+; Not {group}: an update reuses the group name the earlier version recorded, "Video Stacker".
+Name: "{autoprograms}\WarmButter\Video Stacker"; Filename: "{app}\VideoStacker.exe"
 Name: "{autodesktop}\Video Stacker"; Filename: "{app}\VideoStacker.exe"; Tasks: desktopicon
 
 [Tasks]
