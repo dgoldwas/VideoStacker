@@ -28,7 +28,7 @@ $cache = Join-Path $PSScriptRoot ".cache\ffmpeg-$ffmpegRelease"
 $archive = Join-Path $cache "$ffmpegName.zip"
 New-Item -ItemType Directory -Path $cache -Force | Out-Null
 if (!(Test-Path -LiteralPath $archive)) {
-    Invoke-WebRequest -Uri "https://github.com/BtbN/FFmpeg-Builds/releases/download/$ffmpegRelease/$ffmpegName.zip" -OutFile $archive
+    Invoke-WebRequest -Uri "https://github.com/dgoldwas/ffmpeg-builds/releases/download/$ffmpegName/$ffmpegName.zip" -OutFile $archive
 }
 $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($actual -ne $ffmpegSha256) { throw "FFmpeg archive checksum mismatch. Expected $ffmpegSha256; got $actual." }
@@ -44,7 +44,7 @@ Get-ChildItem -LiteralPath (Join-Path $ffmpegRoot 'bin') -File | Where-Object { 
 Copy-Item -LiteralPath (Join-Path $ffmpegRoot 'LICENSE.txt') -Destination (Join-Path $tools 'FFmpeg-LICENSE.txt')
 # Byte-identical in every Warm Butter app, since installed apps share this folder: UTF-8 without BOM, CRLF.
 $buildNote = @(
-    "Build source: https://github.com/BtbN/FFmpeg-Builds/releases/tag/$ffmpegRelease"
+    "Build source: https://github.com/dgoldwas/ffmpeg-builds/releases/tag/$ffmpegName"
     "FFmpeg archive: $ffmpegName.zip (SHA-256 $ffmpegSha256)"
     'This is a GPL build of FFmpeg (it includes libx264). See FFmpeg-LICENSE.txt and https://ffmpeg.org/legal.html.'
 ) -join "`r`n"
