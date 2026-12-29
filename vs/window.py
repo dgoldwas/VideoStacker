@@ -1277,4 +1277,3 @@ class MainWindow(QMainWindow):
         self.updater.shutdown()
         self.updater.launch_pending()
         super().closeEvent(event)
-
