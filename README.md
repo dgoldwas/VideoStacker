@@ -1,4 +1,4 @@
-# Video Stacker v2026.12.02.2
+# Video Stacker v2026.12.28.1
 
 Video Stacker is a Windows app that combines two videos into one MP4. **Stack** puts Video A above Video B, both playing at once. **Stitch** plays Video A, then Video B.
 

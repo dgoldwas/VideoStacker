@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v2026.12.28.1 — 2026-12-28
 
 - Settings is now Preferences, with a tab down the side and Cancel and OK. The theme and accent still preview at once, but nothing is kept until you choose OK. If an update is ready to install while Preferences has unsaved changes, Video Stacker asks about them first.
 - Preferences remembers its place and size, as the main window does. Both are saved shortly after each move, not only on closing, and reopen on the same monitor. If that monitor is gone, or the place is off screen, the window moves to where it can be reached. A window closed while maximized no longer comes back a little smaller each time it is restored.
