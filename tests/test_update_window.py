@@ -145,12 +145,42 @@ def test_download_asks_before_closing_and_later_never_installs(window, source): 
     said = use(window, window.menu_update.trigger, press("Download and install"), press("Later"))
     assert said[1] == (
         READY, "The update is ready",
-        "Video Stacker will close, install 2099.1.2.3 and reopen. Windows will ask for permission to install.",
+        "Video Stacker will close, install 2099.1.2.3 and reopen.\n\nWindows will ask for permission.",
         ["Later", "Install now"],
     )
     assert window.isVisible() and window.menu_update.text() == window.update_link.text() == "Install update"
     window.close()
     assert source.launched == []
+
+
+@pytest.mark.parametrize("key", [Qt.Key.Key_Return, Qt.Key.Key_Space])
+@pytest.mark.parametrize("watched", [False, True])
+def test_a_stray_key_cannot_install_when_ready_opens_by_itself(window, source, key, watched):  # noqa: F811
+    start_download(window, source)
+
+    def stray(dialog):
+        assert primary(dialog) == ["Install now"] and dialog.focusWidget().text() == "Later"
+        assert [item.text() for item in dialog.buttons if item.isDefault()] == ["Later"]
+        QTest.keyClick(dialog.focusWidget(), key)
+
+    if watched:  # The download window turns into Ready.
+        use(window, window.menu_update.trigger, lambda _dialog: source.finish.set(), stray)
+    else:
+        use(window, source.finish.set, stray)
+    assert window.isVisible() and source.launched == []
+
+    def asked_for(dialog):
+        assert dialog.focusWidget().text() == "Install now"
+        dialog.reject()
+
+    use(window, window.menu_update.trigger, asked_for)
+
+
+def test_ready_ends_with_the_permission_prompt(window, source, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(type(window), "has_videos", True)
+    source.found = NEW
+    said = use(window, window.menu_update.trigger, press("Download and install"), press("Later"))
+    assert said[1][2].endswith("reopen. The chosen videos are not kept.\n\nWindows will ask for permission.")
 
 
 def test_install_now_hands_over_the_installer(window, source):  # noqa: F811

@@ -30,6 +30,7 @@ class UpdateMessage:
     on_dismiss: Callable[[], object] | None = None
     action: str = ""  # The main button, in the accent.
     on_action: Callable[[], object] | None = None
+    unasked: bool = False  # Opens by itself, so the keyboard starts on the dismiss button.
     other: str = ""  # A plain button before the dismiss button.
     on_other: Callable[[], object] | None = None
     notes_url: str = ""  # Adds a Release notes button, which leaves the window open.
@@ -87,7 +88,8 @@ class UpdateWindow(QDialog):
             self._add(message.other, lambda: self._choose(message.on_other))
         main = self._add(message.dismiss, self.reject)
         if message.action:
-            main = self._add(message.action, lambda: self._choose(message.on_action), "primary")
+            action = self._add(message.action, lambda: self._choose(message.on_action), "primary")
+            main = main if message.unasked else action
 
         old, self._page = self._page, page
         if old is not None:

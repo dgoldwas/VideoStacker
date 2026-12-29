@@ -283,15 +283,18 @@ class UpdateController(QObject):
         self._downloading = None
         self.pending_setup = path
         self.show_state()
-        self._offer_install()
+        self._offer_install(unasked=True)  # A stray Enter while typing must not close the app.
 
-    def _offer_install(self) -> None:
-        body = f"{DISPLAY_NAME} will close, install {self.available.version} and reopen. Windows will ask for permission to install."
+    def _offer_install(self, unasked: bool = False) -> None:
+        body = f"{DISPLAY_NAME} will close, install {self.available.version} and reopen."
         if self.window.is_running:
-            body += "\n\nA video is still being made. Choose Later to let it finish, then Help → Install update."
+            body += " A video is still being made. Choose Later to let it finish, then Help → Install update."
         elif self.window.has_videos:
-            body += "\n\nThe chosen videos are not kept."
-        self._tell(UpdateMessage(READY_TITLE, "The update is ready", body, dismiss="Later", action="Install now", on_action=self._install_now))
+            body += " The chosen videos are not kept."
+        self._tell(UpdateMessage(
+            READY_TITLE, "The update is ready", f"{body}\n\nWindows will ask for permission.",
+            dismiss="Later", action="Install now", on_action=self._install_now, unasked=unasked,
+        ))
 
     def _install_now(self) -> None:
         # The window's closeEvent hands the installer to the helper. It asks about a video being made
