@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import threading
+import time
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
@@ -37,6 +39,7 @@ CHOICES = {
 
 @dataclass
 class Settings:
+    _read_failed = False  # Session only. Never save defaults over an unreadable file.
     theme_mode: str = theme.DEFAULT_MODE
     accent: str = theme.DEFAULT_ACCENT
     mode: str = "stack"
@@ -69,34 +72,71 @@ def parse(raw: object) -> Settings:
     return result
 
 
-def _read(path: Path) -> dict[str, object]:
+_writer = threading.Lock()
+
+
+def _retry(action, waits=(0.02,) * 9):
+    for wait in (*waits, None):
+        try:
+            return action()
+        except OSError:
+            if wait is None:
+                raise
+            time.sleep(wait)
+
+
+def _read_raw(path: Path) -> dict[str, object]:
+    # Let a refused read reach the caller. A save must never merge into defaults.
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (FileNotFoundError, ValueError):
         return {}
     return raw if isinstance(raw, dict) else {}
 
 
-def _merge(path: Path, changes: dict[str, object]) -> None:
-    """Write `changes` into the file, leaving everything else in it alone."""
+def _read(path: Path) -> dict[str, object]:
     try:
-        if path.exists():
-            path.read_bytes()  # If it can't be read just now, don't replace it with less.
+        return _retry(lambda: _read_raw(path))
+    except OSError:
+        return {}
+
+
+def _merge(path: Path, changes: dict[str, object]) -> None:
+    """Read once per attempt, keeping both other windows and other settings."""
+    def write() -> None:
+        raw = _read_raw(path)
+        windows = raw.get("windows")
+        raw.update(changes)
+        if isinstance(windows, dict) and isinstance(changes.get("windows"), dict):
+            raw["windows"] = {**windows, **changes["windows"]}
         path.parent.mkdir(parents=True, exist_ok=True)
         handle, temporary = tempfile.mkstemp(prefix=".settings-", suffix=".json", dir=path.parent)
-        with os.fdopen(handle, "w", encoding="utf-8") as stream:
-            json.dump({**_read(path), **changes}, stream, indent=2)
-        os.replace(temporary, path)
+        try:
+            with os.fdopen(handle, "w", encoding="utf-8") as stream:
+                json.dump(raw, stream, indent=2)
+            os.replace(temporary, path)
+        finally:
+            Path(temporary).unlink(missing_ok=True)
+
+    try:
+        with _writer:
+            _retry(write)
     except OSError:
         pass
 
 
 def load(path: Path | None = None) -> Settings:
-    return parse(_read(path or settings_path()))
+    try:
+        return parse(_retry(lambda: _read_raw(path or settings_path()), waits=(0.1,) * 20))
+    except OSError:
+        fallback = Settings()
+        fallback._read_failed = True
+        return fallback
 
 
 def save(settings: Settings, path: Path | None = None) -> None:
-    _merge(path or settings_path(), asdict(settings))
+    if not settings._read_failed:
+        _merge(path or settings_path(), asdict(settings))
 
 
 def load_placement(name: str) -> Placement | None:
@@ -111,6 +151,4 @@ def load_placement(name: str) -> Placement | None:
 
 def save_placement(name: str, placement: Placement) -> None:
     """Remember one window's place."""
-    path = settings_path()
-    windows = _read(path).get("windows")
-    _merge(path, {"windows": {**(windows if isinstance(windows, dict) else {}), name: to_json(placement)}})
+    _merge(settings_path(), {"windows": {name: to_json(placement)}})
