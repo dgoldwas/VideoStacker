@@ -43,9 +43,11 @@ Press F1 in the app for a searchable guide that works offline, or read [the same
 - The Warm Butter look shared with FrameGrabber, VideoTrimmer, and QuickResize: glass panels over a backdrop tinted by your videos, and the top bar shared with Spreadshot and WBTunes. **Edit → Preferences**, or the gear at the top right, sets the theme (System, Light, or Dark) and the accent (Butter, Graphite, Sky, Mint, Rose, Violet, or Coral), previewed at once and kept when you choose OK.
 - Windows reopen where you left them, on the same monitor, or where you can reach them if that monitor is gone.
 
-![Stitching, with a custom frame size](docs/screenshots/stitch.png)
+![Stitching, in Video A’s frame](docs/screenshots/stitch.png)
 
 ![The light theme](docs/screenshots/light.png)
+
+The screenshots use frames from [*Tears of Steel*](https://mango.blender.org/), (CC) Blender Foundation | mango.blender.org, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The vertical clip is cropped.
 
 ## Keyboard
 
