@@ -10,7 +10,7 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QEvent, QPoint, QRect, QRectF, QSize, Qt, QUrl, Signal
+from PySide6.QtCore import QEvent, QPoint, QRect, QRectF, QSize, Qt, QUrl, Signal
 from PySide6.QtGui import (
     QAction,
     QCloseEvent,
@@ -29,10 +29,8 @@ from PySide6.QtGui import (
     QPainterPath,
     QPaintEvent,
     QPen,
-    QPixmap,
     QResizeEvent,
 )
-from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
@@ -55,6 +53,7 @@ from . import APP_VERSION, DISPLAY_NAME, core, frame, settings as settings_store
 from .glass import GlassDialog, ToastStack, ask
 from .placement import WindowPlacement
 from .preferences import PreferencesDialog
+from .topbar import TopBar
 from .update_ui import UpdateController
 from .widgets import ElidedLabel, Segmented, button, glass, label, repolish, set_prop
 
@@ -409,7 +408,7 @@ class MainWindow(QMainWindow):
         outer = QVBoxLayout(root)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
-        outer.addWidget(self._build_title_bar())
+        outer.addWidget(self._build_top_bar())
 
         body = QWidget()
         body.setObjectName("Body")
@@ -442,43 +441,14 @@ class MainWindow(QMainWindow):
         outer.addWidget(body, 1)
         outer.addWidget(self._build_status_bar())
 
-    def _build_title_bar(self) -> QWidget:
-        bar = QWidget()
-        bar.setObjectName("TitleBar")
-        bar.setFixedHeight(40)
-        layout = QHBoxLayout(bar)
-        layout.setContentsMargins(12, 0, 0, 0)
-        layout.setSpacing(4)
-        self.app_icon = label()
-        self.app_icon.setFixedSize(22, 22)
-        layout.addWidget(self.app_icon)
+    def _build_top_bar(self) -> TopBar:
         self.menu_bar = self._build_menus()
-        self.menu_bar.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
-        layout.addWidget(self.menu_bar, 0, Qt.AlignmentFlag.AlignVCenter)
-        layout.addStretch(1)
-        self.title_name = label(DISPLAY_NAME, "windowTitle")
-        self.title_meta = label("", "caption")
-        layout.addWidget(self.title_name)
-        layout.addSpacing(8)
-        layout.addWidget(self.title_meta)
-        layout.addStretch(1)
-        self.min_button = button("", "caption", tooltip="Minimize")
-        self.max_button = button("", "caption", tooltip="Maximize")
-        self.close_button = button("", "close", tooltip="Close")
-        for widget in (self.min_button, self.max_button, self.close_button):
-            widget.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            widget.setCursor(Qt.CursorShape.ArrowCursor)
-            widget.setIconSize(QSize(10, 10))
-            layout.addWidget(widget)
-        self.min_button.clicked.connect(self.showMinimized)
-        self.max_button.clicked.connect(self._toggle_maximized)
-        self.close_button.clicked.connect(self.close)
-        self.title_bar = bar
-        return bar
+        self.top_bar = TopBar(("Video ", "Stacker"), QIcon(str(asset_path("VideoStacker.ico"))), self.menu_bar)
+        self.top_bar.preferences_clicked.connect(self.show_preferences)
+        return self.top_bar
 
     def _build_menus(self) -> QMenuBar:
         bar = QMenuBar()
-        bar.setNativeMenuBar(False)
         file = bar.addMenu("&File")
         self._command(file, "Open Video &A…", lambda: self.choose_video("a"), "Ctrl+1")
         self._command(file, "Open Video &B…", lambda: self.choose_video("b"), "Ctrl+2")
@@ -692,10 +662,6 @@ class MainWindow(QMainWindow):
         dark = mode == "Dark" or (mode == "System" and QApplication.styleHints().colorScheme() != Qt.ColorScheme.Light)
         theme.apply(dark, accent)
         c = theme.colors
-        self.app_icon.setPixmap(theme.icon_pixmap("stack", c.ACCENT_TEXT, 20, self.devicePixelRatioF(), 1.7))
-        self.min_button.setIcon(_caption_icon("min", c.TEXT))
-        self.close_button.setIcon(_caption_icon("close", c.TEXT))
-        self._update_max_icon()
         self.credit.setText(
             f'Developed by <a href="{WARM_BUTTER_URL}" style="color:{c.ACCENT_TEXT}">Warm Butter Design</a>'
             f' · <a href="{GITHUB_URL}" style="color:{c.ACCENT_TEXT}">GitHub</a>'
@@ -712,13 +678,6 @@ class MainWindow(QMainWindow):
     def _system_appearance_changed(self) -> None:
         if self._look[0] == "System":
             self.apply_theme()
-
-    def _update_max_icon(self) -> None:
-        self.max_button.setIcon(_caption_icon("restore" if self.isMaximized() else "max", theme.colors.TEXT))
-        self.max_button.setToolTip("Restore down" if self.isMaximized() else "Maximize")
-
-    def _toggle_maximized(self) -> None:
-        self.showNormal() if self.isMaximized() else self.showMaximized()
 
     def show_preferences(self) -> None:
         dialog = PreferencesDialog(self.settings.theme_mode, self.settings.accent, self)
@@ -1025,7 +984,7 @@ class MainWindow(QMainWindow):
             self.preview.stitch_size = None
         self.preview.update()
         self.result_size.setText(summary)
-        self.title_meta.setText(("Stitch" if stitching else "Stack") + (f"  ·  {summary}" if summary else ""))
+        self.top_bar.set_open_name(" + ".join(Path(clip.path).name for clip in self.clips.values() if clip))
 
         if a and b and not stitching:
             longer, shorter = ("A", "B") if self.length.value() == "a" else ("B", "A")
@@ -1271,13 +1230,10 @@ class MainWindow(QMainWindow):
     def showEvent(self, event) -> None:
         super().showEvent(event)
         if self._chrome is None and frame.supported():
-            self._chrome = frame.WindowChrome(self, self.title_bar, self.max_button, self._is_drag_area)
+            self._chrome = frame.WindowChrome(self, self.top_bar.title_row, self.top_bar.maximize)
             self._chrome.install()
             self._chrome.recolor(theme.colors.DARK, theme.colors.WINDOW_BORDER)
             self.backdrop.setFocus()
-
-    def _is_drag_area(self, child: QWidget | None) -> bool:
-        return child is None or child in (self.title_name, self.title_meta, self.app_icon)
 
     def nativeEvent(self, event_type, message):
         if self._chrome is not None:
@@ -1289,16 +1245,16 @@ class MainWindow(QMainWindow):
     def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
         if event.type() == QEvent.Type.WindowStateChange:
-            self._update_max_icon()
+            self.top_bar.show_window_state()
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         # Off Windows (or if the native hit test is unavailable), the top bar still maximizes.
-        if self._chrome is None and event.position().y() < self.title_bar.height():
-            self._toggle_maximized()
+        if self._chrome is None and event.position().y() < self.top_bar.title_row.height():
+            self.top_bar.toggle_maximized()
         super().mouseDoubleClickEvent(event)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
-        if self._chrome is None and event.button() == Qt.MouseButton.LeftButton and event.position().y() < self.title_bar.height():
+        if self._chrome is None and event.button() == Qt.MouseButton.LeftButton and event.position().y() < self.top_bar.title_row.height():
             handle = self.windowHandle()
             if handle is not None:
                 handle.startSystemMove()
@@ -1322,24 +1278,3 @@ class MainWindow(QMainWindow):
         self.updater.launch_pending()
         super().closeEvent(event)
 
-
-def _caption_icon(kind: str, color: str) -> QIcon:
-    """The thin Windows-style minimize, maximize, restore, and close glyphs."""
-    shapes = {
-        "min": '<path d="M0 5.5h10"/>',
-        "max": '<rect x="0.5" y="0.5" width="9" height="9"/>',
-        "restore": '<path d="M2.5 0.5h7v7"/><rect x="0.5" y="2.5" width="7" height="7"/>',
-        "close": '<path d="M0 0l10 10M10 0L0 10"/>',
-    }
-    icon = QIcon()
-    for ratio in (1.0, 1.25, 1.5, 2.0, 3.0):
-        side = round(10 * ratio)
-        pixmap = QPixmap(side, side)
-        pixmap.fill(Qt.GlobalColor.transparent)
-        svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" fill="none" stroke="{color}" stroke-width="{1 / ratio * max(1, round(ratio))}">{shapes[kind]}</svg>'
-        painter = QPainter(pixmap)
-        QSvgRenderer(QByteArray(svg.encode())).render(painter, QRectF(0, 0, side, side))
-        painter.end()
-        pixmap.setDevicePixelRatio(ratio)
-        icon.addPixmap(pixmap)
-    return icon

@@ -84,11 +84,15 @@ class Colors:
     SCROLL: str
     SCROLL_HOVER: str
     ERROR_BORDER: str
+    # The top bar.
+    OPEN_NAME: str
+    MENU_BAR_HOVER: str
     DANGER_FILL: str = "#C4453B"
     ACCENT: str = ACCENTS[DEFAULT_ACCENT].dark
     ACCENT_TEXT: str = ACCENTS[DEFAULT_ACCENT].dark
     ON_ACCENT: str = "#1A1A1C"
     SELECTION_MARK: str = ACCENTS[DEFAULT_ACCENT].dark
+    WORDMARK_ACCENT: str = ACCENTS[DEFAULT_ACCENT].dark  # Its chip is dark in both themes.
     ACCENT_SOFT: str = "rgba(245, 196, 81, 40)"
 
 
@@ -109,7 +113,7 @@ DARK = Colors(
     HOVER="#0FFFFFFF", SELECTED="#17FFFFFF", TRACK="#24FFFFFF", SEGMENT="#0FFFFFFF", SEGMENT_ON="#21FFFFFF",
     FIELD="#0FFFFFFF", FIELD_FOCUS="#17FFFFFF", FIELD_BORDER="#17FFFFFF", DIVIDER="#12FFFFFF",
     DIALOG_BORDER="#1AFFFFFF", TOAST="#343439", TOAST_BORDER="#24FFFFFF", SCROLL="#33FFFFFF", SCROLL_HOVER="#59FFFFFF",
-    ERROR_BORDER="#E5645A",
+    ERROR_BORDER="#E5645A", OPEN_NAME="#9A9AA2", MENU_BAR_HOVER="#1CFFFFFF",
 )
 LIGHT = Colors(
     DARK=False, BG="#F0F0F3", WINDOW_BORDER="#C8C8CE",
@@ -124,7 +128,7 @@ LIGHT = Colors(
     HOVER="#0D000000", SELECTED="#12000000", TRACK="#1F000000", SEGMENT="#0D000000", SEGMENT_ON="#FFFFFF",
     FIELD="#FFFFFF", FIELD_FOCUS="#FFFFFF", FIELD_BORDER="#1F000000", DIVIDER="#12000000",
     DIALOG_BORDER="#17000000", TOAST="#FFFFFF", TOAST_BORDER="#1F000000", SCROLL="#33000000", SCROLL_HOVER="#59000000",
-    ERROR_BORDER="#D93025",
+    ERROR_BORDER="#D93025", OPEN_NAME="#6B6B73", MENU_BAR_HOVER="#12000000",
 )
 colors = DARK
 
@@ -158,7 +162,7 @@ def apply(dark: bool, name: str) -> bool:
     ink = tint.dark if dark else tint.ink
     on_fill = max(("#1A1A1C", "#FFFFFF"), key=lambda color: contrast(color, fill))
     soft = QColor(ink)
-    selected = replace(base, ACCENT=fill, ACCENT_TEXT=ink, ON_ACCENT=on_fill, SELECTION_MARK=ink if dark else base.TEXT,
+    selected = replace(base, ACCENT=fill, ACCENT_TEXT=ink, ON_ACCENT=on_fill, SELECTION_MARK=ink if dark else base.TEXT, WORDMARK_ACCENT=tint.dark,
                        ACCENT_SOFT=_rgba(soft.red(), soft.green(), soft.blue(), 46 if dark else 34))
     app = QApplication.instance()
     if colors == selected and app.styleSheet():
@@ -178,7 +182,7 @@ def apply(dark: bool, name: str) -> bool:
     for key in (role.WindowText, role.Text, role.ButtonText):
         palette.setColor(QPalette.ColorGroup.Disabled, key, QColor(colors.FAINT))
     QApplication.setPalette(palette)
-    app.setStyleSheet((_CONTROLS + _APP).format_map({
+    app.setStyleSheet((_CONTROLS + _TOP_BAR + _APP).format_map({
         **vars(colors),
         "ACCENT_HOVER": _translucent(colors.ACCENT, 230),
         "ACCENT_PRESSED": _translucent(colors.ACCENT, 194),
@@ -350,6 +354,26 @@ QDialog#Preferences {{ background: {PANEL}; }}
 """
 
 
+# The two-row top bar in topbar.py, shared with Spreadshot and WBTunes.
+_TOP_BAR = """
+#TopBar {{ background: transparent; }}
+#Wordmark {{ background: rgba(13, 15, 19, 184); color: #F2F4F8; border-radius: 6px; padding: 1px 8px 2px 8px; font-size: 13px; }}
+QLabel[role="openName"] {{ color: {OPEN_NAME}; font-size: 13px; padding-bottom: 2px; }}
+QPushButton[kind="gear"], QPushButton[kind="caption"], QPushButton[kind="close"] {{
+    background: transparent; color: {TEXT}; border: none; padding: 0; font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets";
+}}
+QPushButton[kind="gear"] {{ border-radius: 8px; font-size: 14px; min-width: 36px; max-width: 36px; min-height: 32px; max-height: 32px; }}
+QPushButton[kind="caption"], QPushButton[kind="close"] {{ border-radius: 0; font-size: 10px; min-width: 46px; max-width: 46px; min-height: 40px; max-height: 40px; }}
+QPushButton[kind="gear"]:hover, QPushButton[kind="caption"]:hover, QPushButton[kind="caption"][hover="true"] {{ background: {QUIET_HOVER}; }}
+QPushButton[kind="gear"]:pressed, QPushButton[kind="caption"]:pressed, QPushButton[kind="caption"][hover="pressed"] {{ background: {QUIET_PRESSED}; }}
+QPushButton[kind="close"]:hover {{ background: #C42B1C; color: #FFFFFF; }}
+QPushButton[kind="close"]:pressed {{ background: #A32A1E; color: #FFFFFF; }}
+QMenuBar {{ background: transparent; border: none; padding: 0; spacing: 2px; font-size: 13px; }}
+QMenuBar::item {{ background: transparent; padding: 4px 9px; border-radius: 7px; color: {TEXT_BODY}; }}
+QMenuBar::item:selected, QMenuBar::item:pressed {{ background: {MENU_BAR_HOVER}; color: {TEXT}; }}
+"""
+
+
 # Video Stacker's own panels, labels, and compact controls.
 _APP = """
 QMainWindow, QDialog {{ background: {BG}; }}
@@ -359,7 +383,7 @@ QMainWindow, QDialog {{ background: {BG}; }}
 }}
 #Glass[drop="true"] {{ border-color: {ACCENT_TEXT}; background: {ACCENT_SOFT}; }}
 #Stage {{ background: {STAGE}; border-radius: 10px; }}
-#TitleBar, #StatusBar, #Body {{ background: transparent; }}
+#StatusBar, #Body {{ background: transparent; }}
 #PanelScroll, #PanelScroll > QWidget, #PanelContent {{ background: transparent; border: none; }}
 
 QLabel[role="section"] {{ color: {MUTED}; font-size: 8.5pt; font-weight: 700; }}
@@ -367,7 +391,6 @@ QLabel[role="caption"] {{ color: {FAINT}; font-size: 8.5pt; }}
 QLabel[role="caption"][tone="error"] {{ color: {DANGER}; }}
 QLabel[role="muted"] {{ color: {MUTED}; font-size: 9pt; }}
 QLabel[role="name"] {{ font-size: 10.5pt; font-weight: 600; }}
-QLabel[role="windowTitle"] {{ font-size: 9.5pt; font-weight: 600; }}
 QLabel[role="value"] {{ color: {ACCENT_TEXT}; font-size: 9pt; font-weight: 600; }}
 QLabel[role="chip"] {{
     background: {CONTROL}; border: 1px solid {HAIRLINE}; border-radius: 7px; padding: 3px 6px; font-size: 8.5pt;
@@ -385,16 +408,6 @@ QPushButton[kind="link"] {{ background: transparent; color: {ACCENT_TEXT}; font-
 QPushButton[kind="link"]:hover {{ color: {TEXT}; }}
 QPushButton[kind="link"]:disabled {{ color: {FAINT}; }}
 
-QPushButton[kind="caption"] {{ background: transparent; border: none; border-radius: 0; padding: 0; min-width: 46px; min-height: 40px; }}
-QPushButton[kind="caption"]:hover, QPushButton[kind="caption"][hover="true"] {{ background: {QUIET_HOVER}; }}
-QPushButton[kind="caption"]:pressed, QPushButton[kind="caption"][hover="pressed"] {{ background: {SEGMENT_ON}; }}
-QPushButton[kind="close"] {{ background: transparent; border: none; border-radius: 0; padding: 0; min-width: 46px; min-height: 40px; }}
-QPushButton[kind="close"]:hover {{ background: #C42B1C; }}
-QPushButton[kind="close"]:pressed {{ background: #A32A1E; }}
-
-QMenuBar {{ background: transparent; border: none; padding: 0; }}
-QMenuBar::item {{ background: transparent; padding: 5px 10px; border-radius: 6px; color: {TEXT}; }}
-QMenuBar::item:selected, QMenuBar::item:pressed {{ background: {CONTROL_HOVER}; }}
 QMenu {{ background: {MENU}; color: {TEXT}; border: 1px solid {MENU_BORDER}; border-radius: 8px; padding: 5px; }}
 QMenu::item {{ padding: 6px 28px 6px 10px; border-radius: 5px; }}
 QMenu::item:selected {{ background: {ACCENT}; color: {ON_ACCENT}; }}

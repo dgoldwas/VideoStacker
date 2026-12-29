@@ -36,7 +36,7 @@ Because the app is not code-signed, Windows may warn about an unrecognized app t
 - Live progress, cancel at any time, and a canceled or failed run leaves no partial file. Play the result or show it in its folder when it's done.
 - H.264 video and AAC audio in an MP4 that starts playing before it has fully downloaded.
 - **Encoding → Faster** uses an NVIDIA graphics card when there is one: about 1.7 times as fast as **Best quality**, with files the same size. Without one it uses x264's quicker preset, and if the graphics card fails the video is made with x264 instead.
-- The Warm Butter look shared with FrameGrabber, VideoTrimmer, and QuickResize: glass panels over a backdrop tinted by your videos, and a title bar merged with the menus. **Edit → Preferences** sets the theme (System, Light, or Dark) and the accent (Butter, Graphite, Sky, Mint, Rose, Violet, or Coral), previewed at once and kept when you choose OK.
+- The Warm Butter look shared with FrameGrabber, VideoTrimmer, and QuickResize: glass panels over a backdrop tinted by your videos, and the top bar shared with Spreadshot and WBTunes. **Edit → Preferences**, or the gear at the top right, sets the theme (System, Light, or Dark) and the accent (Butter, Graphite, Sky, Mint, Rose, Violet, or Coral), previewed at once and kept when you choose OK.
 - Windows reopen where you left them, on the same monitor, or where you can reach them if that monitor is gone.
 
 ![Stitching, with a custom frame size](docs/screenshots/stitch.png)

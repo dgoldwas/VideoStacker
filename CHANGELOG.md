@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The top bar now matches Spreadshot and WBTunes: the icon, the app's name, and the names of the open videos are in one row with a gear for Preferences, and the menus are in a row below. The mode, size, and length that used to be in the title are still in the Output panel.
+- Right-clicking the top bar opens the window's system menu.
+- Menus reached with the keyboard have an accent ring.
+
 ## v2026.12.28.1 — 2026-12-28
 
 - Settings is now Preferences, with a tab down the side and Cancel and OK. The theme and accent still preview at once, but nothing is kept until you choose OK. If an update is ready to install while Preferences has unsaved changes, Video Stacker asks about them first.
