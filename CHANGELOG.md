@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.29.2 — 2026-12-29
+
+- Video Stacker no longer forgets your settings or where its windows were when another program, such as a virus scanner or a backup, briefly holds its settings file. It waits a moment and tries again.
+- If the file still can't be read when Video Stacker starts, it uses the standard settings, tells you, and leaves the file alone. Your own settings are back the next time it can be read.
+
 ## v2026.12.29.1 — 2026-12-29
 
 - **Help → Video Stacker Help** (F1) opens a searchable guide that works offline, with questions and answers and what to do when something goes wrong. F1 used to open the keyboard shortcuts, which are still in the Help menu.

@@ -95,10 +95,7 @@ def _read_raw(path: Path) -> dict[str, object]:
 
 
 def _read(path: Path) -> dict[str, object]:
-    try:
-        return _retry(lambda: _read_raw(path))
-    except OSError:
-        return {}
+    return _retry(lambda: _read_raw(path))
 
 
 def _merge(path: Path, changes: dict[str, object]) -> None:
@@ -140,7 +137,7 @@ def save(settings: Settings, path: Path | None = None) -> None:
 
 
 def load_placement(name: str) -> Placement | None:
-    """Where the window called `name` was last, or None when unknown or damaged."""
+    """Where the window called `name` was last, or None when unknown or damaged. Raises OSError when it can't be read."""
     raw = _read(settings_path())
     windows = raw.get("windows")
     saved = from_json(windows.get(name)) if isinstance(windows, dict) else None

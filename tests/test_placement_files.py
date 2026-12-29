@@ -121,3 +121,33 @@ def test_failed_startup_read_cannot_replace_settings(tmp_path, monkeypatch):
     win.deleteLater()
     assert len(notices) == 1 and notices[0][1] and "restart" in notices[0][0]
     assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("name", ["main", "help"])
+def test_a_place_that_could_not_be_read_is_not_replaced_by_the_default(tmp_path, monkeypatch, name):
+    """The settings were read, but another program holds the file when a window asks for its place."""
+    path = tmp_path / "settings.json"
+    from PySide6.QtWidgets import QApplication
+    import videostacker
+    from vs.window import MainWindow
+
+    app = QApplication.instance() or videostacker.create_application([])
+    monkeypatch.setattr(settings, "settings_path", lambda: path)
+    place = Placement(QRect(31, 47, 961, 621), offset=QPoint(31, 47))
+    settings.save_placement(name, place)
+    remember = MainWindow._remember_place
+
+    def held(self, widget, asked):
+        if asked != name:
+            return remember(self, widget, asked)
+        with Hold(path, 0):
+            return remember(self, widget, asked)
+
+    monkeypatch.setattr(MainWindow, "_remember_place", held)
+    win = MainWindow()
+    win.show()
+    win.show_help()
+    app.processEvents()
+    win.close()
+    win.deleteLater()
+    assert settings.load_placement(name) == place

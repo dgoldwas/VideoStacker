@@ -229,6 +229,10 @@ Long and large videos take time. Set **Encoding** to **Faster**.
 
 Check your internet connection and try again. If GitHub is limiting requests, wait an hour. You can also get the new version from the [download page](https://github.com/dgoldwas/VideoStacker/releases/latest).
 
+### My settings or window places are not there
+
+Another program may be holding Video Stacker's settings file. If a message about your settings appears at startup, close Video Stacker and open it again. Your settings file is left as it was, so they come back.
+
 ### The last update didn't install
 
 Choose **Help → Check for Updates** and try again. When Windows asks for permission, choose **Yes**.
