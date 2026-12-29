@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Checking for updates now answers in a window that is the same in every Warm Butter app: up to date, a new version with its release notes, or why the check failed. A slow check and a download can be watched and canceled there. Automatic checks stay quiet.
+- A downloaded update no longer closes Video Stacker by itself. It asks first, and Later keeps it under Help → Install update.
+
 ## v2026.12.28.2 — 2026-12-28
 
 - The top bar now matches Spreadshot and WBTunes: the icon, the app's name, and the names of the open videos are in one row with a gear for Preferences, and the menus are in a row below. The mode, size, and length that used to be in the title are still in the Output panel.

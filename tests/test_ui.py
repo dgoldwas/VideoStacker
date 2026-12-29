@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 import time
 from pathlib import Path
 
@@ -214,12 +215,12 @@ def test_an_update_asks_about_unsaved_preferences(window, tmp_path, monkeypatch,
 
     def act(dialog):
         dialog.accents["Sky"].click()
-        window.updater._on_downloaded(tmp_path / "Setup.exe")
+        window.updater._on_downloaded(threading.Event(), tmp_path / "Setup.exe")
+        window.updater.dialog.buttons[-1].click()  # Install now.
         assert asked == ["Save your Preferences changes?"]
         assert window.isVisible() is not closes and dialog.isVisible() is not closes and bool(launched) is closes
         if not closes:
             assert dialog.has_changes() and window.menu_update.text() == "Install update" and window.menu_update.isEnabled()
-            assert "update is ready" in window.toasts.toasts[-1].text
             dialog.reject()
 
     use_preferences(monkeypatch, act)
@@ -261,20 +262,6 @@ def test_stopping_and_closing_leaves_no_partial_file(window, tmp_path, monkeypat
     monkeypatch.setattr("vs.window.ask", lambda *_a, **_k: "Stop and close")
     window.close()
     assert not window._job.is_alive() and not output.exists()
-
-
-@pytest.mark.parametrize(("installed", "action"), [(False, "Open download page"), (True, "Download and install")])
-def test_update_questions_name_their_action(window, monkeypatch, installed, action):
-    asked, opened, downloads = [], [], []
-    monkeypatch.setattr(updates, "is_installed", lambda: installed)
-    monkeypatch.setattr("vs.update_ui.QDesktopServices.openUrl", opened.append)
-    monkeypatch.setattr(window.updater, "_run", downloads.append)
-    window.updater.available = updates.AvailableUpdate("2099.01.01.1", "", "https://x/r", "", "", 0, None)
-    for answer in ("Cancel", None, action):
-        assert not opened and not downloads
-        monkeypatch.setattr("vs.update_ui.ask", lambda *a, **_k: asked.append(a[3]) or answer)
-        window.updater.install()
-    assert asked == [("Cancel", action)] * 3 and (len(opened), len(downloads)) == ((0, 1) if installed else (1, 0))
 
 
 def test_a_wrong_custom_size_is_explained_under_the_fields(window):
@@ -322,17 +309,6 @@ def test_toasts_stack_time_out_and_do_not_repeat(window):
     assert area.height() - second.geometry().bottom() - 1 == 44 and second.y() - first.geometry().bottom() - 1 == 8
     first.timer.timeout.emit()
     assert window.toasts.toasts == [second]
-
-
-def test_update_news_is_a_toast_and_leaves_the_status_bar_alone(window):
-    status = window.status.text()
-    window.updater._on_checked(None, manual=True)
-    window.updater._on_check_failed("No connection to GitHub.", manual=True)
-    news, problem = window.toasts.toasts
-    assert "up to date" in news.text and news.timer.isActive()
-    assert "No connection" in problem.text and problem.warning and not problem.timer.isActive()
-    problem.close_button.click()
-    assert window.toasts.toasts == [news] and window.status.text() == status
 
 
 def test_focus_ring_is_for_the_keyboard(window):

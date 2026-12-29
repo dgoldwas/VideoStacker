@@ -757,10 +757,10 @@ class MainWindow(QMainWindow):
         finally:
             dialog.deleteLater()
 
-    def show_update(self, version: str | None) -> None:
-        self.update_link.setVisible(version is not None)
-        if version is not None:
-            self.update_link.setText(f"Update to {version}")
+    def show_update(self, text: str) -> None:
+        """The status bar's link about an update, or nothing."""
+        self.update_link.setText(text)
+        self.update_link.setVisible(bool(text))
 
     # ---------------------------------------------------------------- choosing videos
 

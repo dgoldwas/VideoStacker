@@ -16,7 +16,7 @@ Video Stacker combines two videos into one MP4: stacked (A above B, playing toge
 - `vs/preferences.py` is the Preferences window. It previews the look and holds the choices; `MainWindow._keep_look` saves them on OK.
 - `vs/placement.py` remembers where each window was, under `windows` in `settings.json`. The main window draws its own title bar, so Qt's `normalGeometry()` is wrong while it is maximized; the last normal place is tracked instead.
 - `vs/settings.py` reads and writes `settings.json`: beside a portable EXE, or `%APPDATA%\VideoStacker` for an installed copy or from source. A copy counts as installed when Inno Setup's `unins000.exe` sits beside the EXE.
-- `vs/updates.py` asks GitHub for the latest release of `dgoldwas/VideoStacker`, downloads and verifies its `-Setup.exe`, and starts a hidden PowerShell helper that waits for the app to exit, runs setup through UAC, and reopens the app. `vs/update_ui.py` drives Help → Check for updates and the status-bar link. Releases without a Setup.exe that are older than the running version are ignored.
+- `vs/updates.py` asks GitHub for the latest release of `dgoldwas/VideoStacker`, downloads and verifies its `-Setup.exe`, and starts a hidden PowerShell helper that waits for the app to exit, runs setup through UAC, and reopens the app. `vs/update_ui.py` drives Help → Check for updates and the status-bar link, and answers in the update window (`vs/update_window.py`), which looks and works the same in every Warm Butter app. Automatic checks never open it. Releases without a Setup.exe that are older than the running version are ignored.
 - `installer/VideoStacker.iss` installs the folder build into `C:\Program Files\WarmButter\VideoStacker`. Never change its `AppId`.
 
 ## FFmpeg

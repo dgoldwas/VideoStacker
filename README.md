@@ -21,7 +21,7 @@ To remove the installed copy, uninstall it from Settings > Apps. To remove a por
 
 ### Updates
 
-**Help → Check for updates** asks GitHub for the latest release. Installed copies also check quietly at startup and every six hours; when one is out, the menu item changes to **Update to …** and a link appears in the status bar. An installed copy then downloads the new Setup.exe, checks it against GitHub's SHA-256, closes, installs after a Windows permission prompt, and opens again. A portable copy opens the release page.
+**Help → Check for updates** asks GitHub for the latest release and answers in a window: up to date, a new version, or why the check failed. Installed copies also check quietly at startup and every six hours; when one is out, the menu item changes to **Update to …** and a link appears in the status bar. Both open the same window. An installed copy downloads the new Setup.exe while you keep working and checks it against GitHub's SHA-256. It then asks before closing, installs after a Windows permission prompt, and opens again. If you choose Later, **Help → Install update** installs it when you are ready. A portable copy opens the release page.
 
 Because the app is not code-signed, Windows may warn about an unrecognized app the first time. Choose More info, then Run anyway.
 
