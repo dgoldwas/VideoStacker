@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v2026.12.28.3 — 2026-12-28
 
 - Checking for updates now answers in a window that is the same in every Warm Butter app: up to date, a new version with its release notes, or why the check failed. A slow check and a download can be watched and canceled there. Automatic checks stay quiet.
 - A downloaded update no longer closes Video Stacker by itself. It asks first, and Later keeps it under Help → Install update.
